@@ -630,9 +630,7 @@ const PracticeTestList = ({
               <h1 className="text-3xl font-semibold text-gray-900 mb-2">
                 {test.name}
               </h1>
-              {test.description && (
-                <p className="text-sm text-gray-600">{test.description}</p>
-              )}
+            
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -686,30 +684,41 @@ const PracticeTestList = ({
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
                 Instructions
               </h3>
-              <ul className="text-sm text-gray-600 space-y-2 list-disc list-inside">
-                <li>
-                  Read each question carefully before selecting your answer
-                </li>
-                <li>
-                  You can navigate between questions using the navigation
-                  buttons
-                </li>
-                <li>
-                  Mark questions for review if you want to come back to them
-                  later
-                </li>
-                <li>
-                  {test.duration
-                    ? `You have ${test.duration} to complete the test`
-                    : "There is no time limit for this test"}
-                </li>
-                <li>
-                  {test.negativeMarks > 0
-                    ? `Incorrect answers will result in -${test.negativeMarks} marks`
-                    : "There are no negative marks for incorrect answers"}
-                </li>
-                <li>Review your answers before submitting</li>
-              </ul>
+              {test.description && test.description.trim() ? (
+                <ul className="text-sm text-gray-600 space-y-2 list-disc list-inside">
+                  {test.description
+                    .split("\n")
+                    .filter((line) => line.trim())
+                    .map((line, index) => (
+                      <li key={index}>{line.trim()}</li>
+                    ))}
+                </ul>
+              ) : (
+                <ul className="text-sm text-gray-600 space-y-2 list-disc list-inside">
+                  <li>
+                    Read each question carefully before selecting your answer
+                  </li>
+                  <li>
+                    You can navigate between questions using the navigation
+                    buttons
+                  </li>
+                  <li>
+                    Mark questions for review if you want to come back to them
+                    later
+                  </li>
+                  <li>
+                    {test.duration
+                      ? `You have ${test.duration} to complete the test`
+                      : "There is no time limit for this test"}
+                  </li>
+                  <li>
+                    {test.negativeMarks > 0
+                      ? `Incorrect answers will result in -${test.negativeMarks} marks`
+                      : "There are no negative marks for incorrect answers"}
+                  </li>
+                  <li>Review your answers before submitting</li>
+                </ul>
+              )}
             </div>
 
             <div className="flex items-center justify-center gap-4">

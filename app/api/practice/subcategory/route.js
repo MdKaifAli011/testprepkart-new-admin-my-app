@@ -23,14 +23,14 @@ const MAX_CACHE_SIZE = 50; // Maximum cache entries
 // Helper function to cleanup cache (LRU + expired entries)
 function cleanupCache() {
   const now = Date.now();
-  
+
   // First, remove expired entries
   for (const [key, value] of queryCache.entries()) {
     if (now - value.timestamp > CACHE_TTL) {
       queryCache.delete(key);
     }
   }
-  
+
   // If still over limit, remove oldest entries (LRU)
   if (queryCache.size > MAX_CACHE_SIZE) {
     const entries = Array.from(queryCache.entries());
@@ -72,15 +72,20 @@ export async function GET(request) {
     if (statusFilter !== "all") {
       query.status = { $regex: new RegExp(`^${statusFilter}$`, "i") };
     }
-    
+
     // Filter by categoryId, examId, or subjectId
     // Priority: categoryId > examId > subjectId
     if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) {
       query.categoryId = categoryId;
     } else if (examId && mongoose.Types.ObjectId.isValid(examId)) {
       // Find categories for this exam
-      const categories = await PracticeCategory.find({ examId, status: { $regex: new RegExp(`^${STATUS.ACTIVE}$`, "i") } }).select("_id").lean();
-      const categoryIds = categories.map(c => c._id);
+      const categories = await PracticeCategory.find({
+        examId,
+        status: { $regex: new RegExp(`^${STATUS.ACTIVE}$`, "i") },
+      })
+        .select("_id")
+        .lean();
+      const categoryIds = categories.map((c) => c._id);
       if (categoryIds.length > 0) {
         query.categoryId = { $in: categoryIds };
       } else {
@@ -89,8 +94,13 @@ export async function GET(request) {
       }
     } else if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
       // Find categories for this subject
-      const categories = await PracticeCategory.find({ subjectId, status: { $regex: new RegExp(`^${STATUS.ACTIVE}$`, "i") } }).select("_id").lean();
-      const categoryIds = categories.map(c => c._id);
+      const categories = await PracticeCategory.find({
+        subjectId,
+        status: { $regex: new RegExp(`^${STATUS.ACTIVE}$`, "i") },
+      })
+        .select("_id")
+        .lean();
+      const categoryIds = categories.map((c) => c._id);
       if (categoryIds.length > 0) {
         query.categoryId = { $in: categoryIds };
       } else {
@@ -98,48 +108,86 @@ export async function GET(request) {
         query.categoryId = { $in: [] };
       }
     }
-    
+
     // Match tests ONLY at the exact level being viewed
     // Priority: subtopic > topic > chapter > unit > subject > exam (most specific first)
     const hierarchicalConditions = [];
-    
+
     if (subTopicId && mongoose.Types.ObjectId.isValid(subTopicId)) {
       // If viewing a subtopic, show only tests linked directly to that subtopic
       query.subTopicId = subTopicId;
     } else if (topicId && mongoose.Types.ObjectId.isValid(topicId)) {
       // If viewing a topic, show tests linked to that topic (subTopicId must be null/not set)
       hierarchicalConditions.push({ topicId });
-      hierarchicalConditions.push({ 
-        $or: [
-          { subTopicId: null }, 
-          { subTopicId: { $exists: false } }
-        ] 
+      hierarchicalConditions.push({
+        $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }],
       });
     } else if (chapterId && mongoose.Types.ObjectId.isValid(chapterId)) {
       // If viewing a chapter, show tests linked directly to that chapter (topicId and subTopicId must be null/not set)
       hierarchicalConditions.push({ chapterId });
-      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
+      hierarchicalConditions.push({
+        $or: [{ topicId: null }, { topicId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }],
+      });
     } else if (unitId && mongoose.Types.ObjectId.isValid(unitId)) {
       // If viewing a unit, show tests linked directly to that unit (chapterId, topicId, subTopicId must be null/not set)
       hierarchicalConditions.push({ unitId });
-      hierarchicalConditions.push({ $or: [{ chapterId: null }, { chapterId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
-    } else if (subjectId && mongoose.Types.ObjectId.isValid(subjectId) && !unitId && !chapterId && !topicId && !subTopicId) {
+      hierarchicalConditions.push({
+        $or: [{ chapterId: null }, { chapterId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ topicId: null }, { topicId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }],
+      });
+    } else if (
+      subjectId &&
+      mongoose.Types.ObjectId.isValid(subjectId) &&
+      !unitId &&
+      !chapterId &&
+      !topicId &&
+      !subTopicId
+    ) {
       // If viewing a subject (and no lower level IDs), show tests linked directly to that subject (unitId, chapterId, topicId, subTopicId must be null/not set)
-      hierarchicalConditions.push({ $or: [{ unitId: null }, { unitId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ chapterId: null }, { chapterId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
-    } else if (examId && mongoose.Types.ObjectId.isValid(examId) && !subjectId && !unitId && !chapterId && !topicId && !subTopicId) {
+      hierarchicalConditions.push({
+        $or: [{ unitId: null }, { unitId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ chapterId: null }, { chapterId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ topicId: null }, { topicId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }],
+      });
+    } else if (
+      examId &&
+      mongoose.Types.ObjectId.isValid(examId) &&
+      !subjectId &&
+      !unitId &&
+      !chapterId &&
+      !topicId &&
+      !subTopicId
+    ) {
       // If viewing an exam (and no lower level IDs), show tests linked directly to that exam (unitId, chapterId, topicId, subTopicId must be null/not set)
-      hierarchicalConditions.push({ $or: [{ unitId: null }, { unitId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ chapterId: null }, { chapterId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
-      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
+      hierarchicalConditions.push({
+        $or: [{ unitId: null }, { unitId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ chapterId: null }, { chapterId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ topicId: null }, { topicId: { $exists: false } }],
+      });
+      hierarchicalConditions.push({
+        $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }],
+      });
     }
-    
+
     // Add hierarchical conditions to query if any exist
     if (hierarchicalConditions.length > 0) {
       if (query.$and) {
@@ -186,7 +234,12 @@ export async function GET(request) {
         .exec(),
     ]);
 
-    const response = createPaginationResponse(subCategories, total, page, limit);
+    const response = createPaginationResponse(
+      subCategories,
+      total,
+      page,
+      limit
+    );
 
     // Cache the response (only for active status)
     if (statusFilter === STATUS.ACTIVE) {
@@ -258,7 +311,10 @@ export async function POST(request) {
     }
 
     // Validate numeric fields
-    if (maximumMarks !== undefined && (isNaN(maximumMarks) || maximumMarks < 0)) {
+    if (
+      maximumMarks !== undefined &&
+      (isNaN(maximumMarks) || maximumMarks < 0)
+    ) {
       return errorResponse("Maximum marks must be a non-negative number", 400);
     }
     if (
@@ -278,7 +334,9 @@ export async function POST(request) {
     }
 
     // Capitalize first letter of each word in subcategory name
-    const subCategoryName = name.trim().replace(/\b\w/g, (l) => l.toUpperCase());
+    const subCategoryName = name
+      .trim()
+      .replace(/\b\w/g, (l) => l.toUpperCase());
 
     // Check for duplicate subcategory name within the same category
     const existingSubCategory = await PracticeSubCategory.findOne({
@@ -342,4 +400,3 @@ export async function POST(request) {
     return handleApiError(error, ERROR_MESSAGES.SAVE_FAILED);
   }
 }
-
