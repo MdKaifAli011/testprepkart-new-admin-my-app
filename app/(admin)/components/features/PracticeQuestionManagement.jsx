@@ -386,7 +386,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
       <ToastContainer toasts={toasts} removeToast={removeToast} />
       <div className="space-y-6">
         {/* Header Section */}
-        <div className="bg-linear-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-lg border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900 mb-2">
@@ -401,7 +401,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
             {canCreate ? (
               <button
                 onClick={() => setShowAddForm(true)}
-                className="px-4 py-2 bg-[#0056FF] hover:bg-[#0044CC] text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
               >
                 <FaPlus className="w-4 h-4" />
                 <span>Add Question</span>
@@ -410,7 +410,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
               <button
                 disabled
                 title={getPermissionMessage("create", role)}
-                className="px-4 py-2 bg-gray-300 text-gray-500 rounded-lg text-sm font-medium cursor-not-allowed flex items-center gap-2"
+                className="px-4 py-2 bg-gray-100 text-gray-400 rounded-lg text-sm font-medium cursor-not-allowed flex items-center gap-2"
               >
                 <FaLock className="w-4 h-4" />
                 <span>Add Question</span>
@@ -457,7 +457,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                   onChange={handleFormChange}
                   rows={4}
                   required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                   placeholder="Enter the question here..."
                 />
               </div>
@@ -479,7 +479,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                     value={formData.optionA}
                     onChange={handleFormChange}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     placeholder="Enter option A"
                   />
                 </div>
@@ -499,7 +499,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                     value={formData.optionB}
                     onChange={handleFormChange}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     placeholder="Enter option B"
                   />
                 </div>
@@ -519,7 +519,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                     value={formData.optionC}
                     onChange={handleFormChange}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     placeholder="Enter option C"
                   />
                 </div>
@@ -539,7 +539,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                     value={formData.optionD}
                     onChange={handleFormChange}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     placeholder="Enter option D"
                   />
                 </div>
@@ -560,7 +560,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                     value={formData.answer}
                     onChange={handleFormChange}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                   >
                     <option value="">Select correct answer</option>
                     <option value="A">Option A</option>
@@ -585,7 +585,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                     onChange={handleFormChange}
                     placeholder="Auto-calculated"
                     min="1"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                   />
                 </div>
               </div>
@@ -604,7 +604,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                   name="videoLink"
                   value={formData.videoLink}
                   onChange={handleFormChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                   placeholder="https://example.com/video or YouTube URL"
                 />
               </div>
@@ -623,7 +623,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                   value={formData.detailsExplanation}
                   onChange={handleFormChange}
                   rows={6}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                   placeholder="Enter detailed explanation for the answer..."
                 />
               </div>
@@ -634,14 +634,14 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                   type="button"
                   onClick={handleCancelForm}
                   disabled={isFormLoading}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isFormLoading}
-                  className="px-4 py-2 bg-[#0056FF] hover:bg-[#0044CC] text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isFormLoading ? (
                     <>
@@ -684,7 +684,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                       page: 1, // Reset to first page when changing limit
                     }));
                   }}
-                  className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all cursor-pointer"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
@@ -710,127 +710,136 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                 </p>
               </div>
             ) : (
-              <div className="space-y-6">
-                {questions.map((question, index) => (
-                  <div
-                    key={question._id || index}
-                    className="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow bg-white"
-                  >
-                    {/* Question Header */}
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full font-semibold text-sm">
-                            {index + 1}
-                          </span>
-                          <h3 className="text-base font-semibold text-gray-900">
-                            Question
-                          </h3>
-                        </div>
-                        <p className="text-gray-700 ml-11 leading-relaxed">
-                          {question.question}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 ml-4">
-                        {canEdit && (
-                          <button
-                            onClick={() => handleEditQuestion(question)}
-                            className="p-2 bg-blue-50 text-blue-600 rounded-lg transition-colors hover:bg-blue-100"
-                            title="Edit Question"
-                          >
-                            <FaEdit className="text-sm" />
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            onClick={() => handleDeleteQuestion(question)}
-                            className="p-2 bg-red-50 text-red-600 rounded-lg transition-colors hover:bg-red-100"
-                            title="Delete Question"
-                          >
-                            <FaTrash className="text-sm" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
+              <div className="space-y-8">
+                {questions.map((question, index) => {
+                  // Calculate the actual question number based on pagination
+                  const questionNumber =
+                    (pagination.page - 1) * pagination.limit + index + 1;
 
-                    {/* Options */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 ml-11 mb-4">
-                      {["A", "B", "C", "D"].map((option) => {
-                        const optionKey = `option${option}`;
-                        const optionText = question[optionKey];
-                        const isCorrect = question.answer === option;
-                        return (
-                          <div
-                            key={option}
-                            className={`flex items-start gap-3 p-3 rounded-lg border-2 transition-colors ${
-                              isCorrect
-                                ? "bg-green-50 border-green-300"
-                                : "bg-gray-50 border-gray-200"
-                            }`}
-                          >
+                  return (
+                    <div
+                      key={question._id || index}
+                      className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-md transition-all"
+                    >
+                      {/* Question Header */}
+                      <div className="flex items-start justify-between mb-6">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-4 mb-4">
+                            <span className="flex items-center justify-center w-10 h-10 bg-gray-100 text-gray-700 rounded-full font-semibold text-base">
+                              {questionNumber}
+                            </span>
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              {question.question}
+                            </h3>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 ml-4 shrink-0">
+                          {canEdit && (
+                            <button
+                              onClick={() => handleEditQuestion(question)}
+                              className="p-2 bg-blue-50 text-blue-600 rounded-lg transition-colors hover:bg-blue-100"
+                              title="Edit Question"
+                            >
+                              <FaEdit className="text-sm" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              onClick={() => handleDeleteQuestion(question)}
+                              className="p-2 bg-red-50 text-red-600 rounded-lg transition-colors hover:bg-red-100"
+                              title="Delete Question"
+                            >
+                              <FaTrash className="text-sm" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Options Grid */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        {["A", "B", "C", "D"].map((option) => {
+                          const optionKey = `option${option}`;
+                          const optionText = question[optionKey];
+                          const isCorrect = question.answer === option;
+                          return (
                             <div
-                              className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center font-semibold text-sm ${
+                              key={option}
+                              className={`flex items-center gap-3 p-4 rounded-lg border-2 transition-all cursor-default ${
                                 isCorrect
-                                  ? "bg-green-500 text-white"
-                                  : "bg-gray-300 text-gray-700"
+                                  ? "bg-green-50 border-green-300"
+                                  : "bg-white border-gray-200 hover:border-gray-300"
                               }`}
                             >
-                              {option}
+                              <div
+                                className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm ${
+                                  isCorrect
+                                    ? "bg-green-500 text-white"
+                                    : "bg-gray-300 text-gray-700"
+                                }`}
+                              >
+                                {option}
+                              </div>
+                              <div className="flex-1 flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`text-sm font-medium flex-1 ${
+                                    isCorrect
+                                      ? "text-gray-800"
+                                      : "text-gray-700"
+                                  }`}
+                                >
+                                  {optionText}
+                                </span>
+                                {isCorrect && (
+                                  <FaCheckCircle className="text-green-500 shrink-0 text-lg" />
+                                )}
+                              </div>
                             </div>
-                            <div className="flex-1 flex items-center gap-2">
-                              <span className="text-gray-700 flex-1">
-                                {optionText}
-                              </span>
-                              {isCorrect && (
-                                <FaCheckCircle className="text-green-500 shrink-0" />
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Additional Info */}
-                    <div className="ml-11 space-y-3 pt-4 border-t border-gray-200">
-                      {/* Correct Answer Badge */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-600">
-                          Correct Answer:
-                        </span>
-                        <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-semibold">
-                          Option {question.answer}
-                        </span>
+                          );
+                        })}
                       </div>
 
-                      {/* Video Link */}
-                      {question.videoLink && (
-                        <div className="flex items-center gap-2">
-                          <FaVideo className="text-gray-400" />
-                          <a
-                            href={question.videoLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
-                          >
-                            Watch Video Explanation
-                          </a>
+                      {/* Additional Info */}
+                      <div className="space-y-4 pt-4 border-t border-gray-200">
+                        {/* Correct Answer Badge */}
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-medium text-gray-600">
+                            Correct Answer:
+                          </span>
+                          <span className="px-2.5 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+                            Option {question.answer}
+                          </span>
                         </div>
-                      )}
 
-                      {/* Details Explanation */}
-                      {question.detailsExplanation && (
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                          <h4 className="text-sm font-semibold text-blue-900 mb-2">
-                            Explanation:
-                          </h4>
-                          <p className="text-sm text-blue-800 leading-relaxed">
-                            {question.detailsExplanation}
-                          </p>
-                        </div>
-                      )}
+                        {/* Video Link */}
+                        {question.videoLink && (
+                          <div className="flex items-center gap-2">
+                            <FaVideo className="text-gray-400 text-base" />
+                            <a
+                              href={question.videoLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                            >
+                              Watch Video Explanation
+                            </a>
+                          </div>
+                        )}
+
+                        {/* Details Explanation */}
+                        {question.detailsExplanation && (
+                          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                            <h4 className="text-sm font-semibold text-gray-900 mb-2">
+                              Explanation:
+                            </h4>
+                            <p className="text-sm text-gray-600 leading-relaxed">
+                              {question.detailsExplanation}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </LoadingWrapper>
