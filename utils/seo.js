@@ -13,40 +13,74 @@ import { SEO_DEFAULTS, APP_CONFIG } from "@/constants";
 export function generateMetadata(data, options = {}) {
   const { type = "", name = "", path = "" } = options;
 
+  // Debug logging
+  console.log("=== generateSEO DEBUG ===");
+  console.log("Received data:", data);
+  console.log("Data title:", data?.title);
+  console.log("Data title type:", typeof data?.title);
+  console.log("Options name:", name);
+
   // Use admin-provided SEO data if available, otherwise generate defaults
-  const title =
-    data?.title || (name ? `${name} - ${APP_CONFIG.name}` : SEO_DEFAULTS.TITLE);
+  // Prioritize admin-provided title - if it exists and has content, use it as-is
+  let title;
+  if (
+    data?.title &&
+    typeof data.title === "string" &&
+    data.title.trim().length > 0
+  ) {
+    // Use admin-provided title exactly as provided
+    title = data.title.trim();
+    console.log("Using admin title:", title);
+  } else if (name) {
+    // Fallback to name-based title
+    title = `${name} - ${APP_CONFIG.name}`;
+    console.log("Using fallback title from name:", title);
+  } else {
+    // Final fallback to default
+    title = SEO_DEFAULTS.TITLE;
+    console.log("Using default title:", title);
+  }
 
   // Ensure title doesn't exceed recommended length
-  const optimizedTitle = title.length > 60 ? `${title.substring(0, 57)}...` : title;
+  const optimizedTitle =
+    title.length > 60 ? `${title.substring(0, 57)}...` : title;
 
-  const description =
-    data?.metaDescription ||
-    (name
-      ? `Prepare for ${name} with ${APP_CONFIG.name}. ${SEO_DEFAULTS.DESCRIPTION}`
-      : SEO_DEFAULTS.DESCRIPTION);
+  // Prioritize admin-provided metaDescription - if it exists and has content, use it as-is
+  let description;
+  if (data?.metaDescription && data.metaDescription.trim().length > 0) {
+    // Use admin-provided description exactly as provided
+    description = data.metaDescription.trim();
+  } else if (name) {
+    // Fallback to name-based description
+    description = `Prepare for ${name} with ${APP_CONFIG.name}. ${SEO_DEFAULTS.DESCRIPTION}`;
+  } else {
+    // Final fallback to default
+    description = SEO_DEFAULTS.DESCRIPTION;
+  }
 
   // Ensure description doesn't exceed recommended length
-  const optimizedDescription = description.length > 160 
-    ? `${description.substring(0, 157)}...` 
-    : description;
+  const optimizedDescription =
+    description.length > 160
+      ? `${description.substring(0, 157)}...`
+      : description;
 
-  // Handle keywords - can be string or array
+  // Handle keywords - prioritize admin-provided keywords
   let keywords = SEO_DEFAULTS.KEYWORDS;
-  if (data?.keywords) {
+  if (data?.keywords && data.keywords.trim().length > 0) {
+    // Use admin-provided keywords
     if (typeof data.keywords === "string") {
-      // Split comma-separated string
+      // Split comma-separated string and filter out empty values
       keywords = data.keywords
         .split(",")
         .map((k) => k.trim())
         .filter(Boolean);
     } else if (Array.isArray(data.keywords)) {
-      keywords = data.keywords;
+      keywords = data.keywords.filter((k) => k && k.trim().length > 0);
     }
-    // Add default keywords if not already present (limit to 10 keywords for performance)
-    keywords = [...new Set([...keywords.slice(0, 10), ...SEO_DEFAULTS.KEYWORDS])];
+    // Use only admin-provided keywords (don't mix with defaults)
+    keywords = keywords.slice(0, 10);
   } else if (name) {
-    // Generate keywords from name
+    // Fallback: Generate keywords from name
     keywords = [name, ...SEO_DEFAULTS.KEYWORDS].slice(0, 10);
   }
 
@@ -134,4 +168,3 @@ export function parseKeywords(keywords) {
 
   return SEO_DEFAULTS.KEYWORDS;
 }
-
