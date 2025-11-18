@@ -529,7 +529,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
       <ToastContainer toasts={toasts} removeToast={removeToast} />
       <div className="space-y-6">
         {/* Header Section */}
-        <div className="bg-linear-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-lg border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900 mb-2">
@@ -546,7 +546,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
             {canCreate ? (
               <button
                 onClick={() => setShowAddForm(true)}
-                className="px-4 py-2 bg-[#0056FF] hover:bg-[#0044CC] text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
               >
                 <FaPlus className="w-4 h-4" />
                 <span>Create Paper</span>
@@ -555,7 +555,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
               <button
                 disabled
                 title={getPermissionMessage("create", role)}
-                className="px-4 py-2 bg-gray-300 text-gray-500 rounded-lg text-sm font-medium cursor-not-allowed flex items-center gap-2"
+                className="px-4 py-2 bg-gray-100 text-gray-400 rounded-lg text-sm font-medium cursor-not-allowed flex items-center gap-2"
               >
                 <FaLock className="w-4 h-4" />
                 <span>Create Paper</span>
@@ -607,7 +607,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     name="categoryId"
                     value={formData.categoryId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     required
                     disabled={isFormLoading}
                   >
@@ -635,7 +635,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     name="unitId"
                     value={formData.unitId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading || (!currentCategory && !formData.categoryId)}
                   >
                     <option value="">Select a unit</option>
@@ -659,7 +659,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     name="chapterId"
                     value={formData.chapterId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading || !formData.unitId}
                   >
                     <option value="">Select a chapter</option>
@@ -683,7 +683,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     name="topicId"
                     value={formData.topicId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading || !formData.chapterId}
                   >
                     <option value="">Select a topic</option>
@@ -707,7 +707,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     name="subTopicId"
                     value={formData.subTopicId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading || !formData.topicId}
                   >
                     <option value="">Select a subtopic</option>
@@ -736,7 +736,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     value={formData.name}
                     onChange={handleFormChange}
                     placeholder="Enter paper name (e.g., 2025 Simple Paper)"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     required
                     disabled={isFormLoading}
                   />
@@ -757,7 +757,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     onChange={handleFormChange}
                     placeholder="Auto-calculated"
                     min="1"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -779,7 +779,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     value={formData.duration}
                     onChange={handleFormChange}
                     placeholder="e.g., 60 Min"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -800,7 +800,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     placeholder="e.g., 100"
                     min="0"
                     step="0.01"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -820,7 +820,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     onChange={handleFormChange}
                     placeholder="e.g., 50"
                     min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -841,7 +841,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                     placeholder="e.g., 0.25"
                     min="0"
                     step="0.01"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -862,7 +862,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                   onChange={handleFormChange}
                   placeholder="Enter description (optional)"
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all resize-none"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all resize-none"
                   disabled={isFormLoading}
                 />
               </div>
@@ -872,7 +872,7 @@ const PracticeSubCategoryManagement = ({ categoryId: propCategoryId }) => {
                 <button
                   type="button"
                   onClick={handleCancelForm}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-lg text-sm font-medium transition-colors"
                   disabled={isFormLoading}
                 >
                   Cancel

@@ -110,10 +110,11 @@ const PracticeManagement = () => {
       const categoriesInExam = categories.filter(
         (c) => (c.examId?._id || c.examId) === formData.examId
       );
-      const maxOrder = categoriesInExam.length > 0
-        ? Math.max(...categoriesInExam.map(c => c.orderNumber || 0))
-        : 0;
-      setFormData(prev => ({
+      const maxOrder =
+        categoriesInExam.length > 0
+          ? Math.max(...categoriesInExam.map((c) => c.orderNumber || 0))
+          : 0;
+      setFormData((prev) => ({
         ...prev,
         orderNumber: (maxOrder + 1).toString(),
       }));
@@ -185,7 +186,7 @@ const PracticeManagement = () => {
         duration: formData.duration.trim() || "",
         language: formData.language.trim() || "English",
       };
-      
+
       // Add orderNumber if provided
       if (formData.orderNumber && formData.orderNumber.trim()) {
         payload.orderNumber = parseInt(formData.orderNumber);
@@ -339,7 +340,7 @@ const PracticeManagement = () => {
       <ToastContainer toasts={toasts} removeToast={removeToast} />
       <div className="space-y-6">
         {/* Header Section */}
-        <div className="bg-linear-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-lg border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900 mb-2">
@@ -354,7 +355,7 @@ const PracticeManagement = () => {
             {canCreate ? (
               <button
                 onClick={() => setShowAddForm(true)}
-                className="px-4 py-2 bg-[#0056FF] hover:bg-[#0044CC] text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
               >
                 <FaPlus className="w-4 h-4" />
                 <span>Create Category</span>
@@ -363,7 +364,7 @@ const PracticeManagement = () => {
               <button
                 disabled
                 title={getPermissionMessage("create", role)}
-                className="px-4 py-2 bg-gray-300 text-gray-500 rounded-lg text-sm font-medium cursor-not-allowed flex items-center gap-2"
+                className="px-4 py-2 bg-gray-100 text-gray-400 rounded-lg text-sm font-medium cursor-not-allowed flex items-center gap-2"
               >
                 <FaLock className="w-4 h-4" />
                 <span>Create Category</span>
@@ -415,7 +416,7 @@ const PracticeManagement = () => {
                     name="examId"
                     value={formData.examId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     required
                     disabled={isFormLoading || editingCategory}
                   >
@@ -440,7 +441,7 @@ const PracticeManagement = () => {
                     name="subjectId"
                     value={formData.subjectId}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading || !formData.examId}
                   >
                     <option value="">Select a subject</option>
@@ -469,7 +470,7 @@ const PracticeManagement = () => {
                     value={formData.name}
                     onChange={handleFormChange}
                     placeholder="Enter category name"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     required
                     disabled={isFormLoading}
                   />
@@ -490,7 +491,7 @@ const PracticeManagement = () => {
                     onChange={handleFormChange}
                     placeholder="Auto-calculated"
                     min="1"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -513,7 +514,7 @@ const PracticeManagement = () => {
                     onChange={handleFormChange}
                     placeholder="Enter number of tests"
                     min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -529,7 +530,7 @@ const PracticeManagement = () => {
                     name="mode"
                     value={formData.mode}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading}
                   >
                     <option value="Online Test">Online Test</option>
@@ -552,7 +553,7 @@ const PracticeManagement = () => {
                     value={formData.duration}
                     onChange={handleFormChange}
                     placeholder="e.g., 60 Min / Test"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-400 transition-all"
                     disabled={isFormLoading}
                   />
                 </div>
@@ -569,7 +570,7 @@ const PracticeManagement = () => {
                     name="language"
                     value={formData.language}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-all"
                     disabled={isFormLoading}
                   >
                     <option value="English">English</option>
@@ -584,7 +585,7 @@ const PracticeManagement = () => {
                 <button
                   type="button"
                   onClick={handleCancelForm}
-                  className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-lg text-sm font-medium transition-colors"
                   disabled={isFormLoading}
                 >
                   Cancel

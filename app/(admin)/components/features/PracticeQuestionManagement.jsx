@@ -38,6 +38,9 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
     total: 0,
     totalPages: 0,
   });
+  const questionsListRef = useRef(null);
+  const formRef = useRef(null);
+  const prevPageRef = useRef(1);
   const [formData, setFormData] = useState({
     question: "",
     optionA: "",
@@ -143,6 +146,38 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
   useEffect(() => {
     fetchQuestions(pagination.page, pagination.limit);
   }, [fetchQuestions, pagination.page, pagination.limit, subCategoryId]);
+
+  // Scroll to top when page changes and questions finish loading
+  useEffect(() => {
+    // Only scroll if page actually changed (not on initial load)
+    if (pagination.page !== prevPageRef.current && !isQuestionsLoading && questions.length > 0) {
+      // Small delay to ensure DOM is updated
+      setTimeout(() => {
+        if (questionsListRef.current) {
+          questionsListRef.current.scrollIntoView({ 
+            behavior: "smooth", 
+            block: "start" 
+          });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }, 100);
+      prevPageRef.current = pagination.page;
+    }
+  }, [pagination.page, isQuestionsLoading, questions.length]);
+
+  // Scroll to form when it opens (especially when editing)
+  useEffect(() => {
+    if (showAddForm && formRef.current) {
+      // Small delay to ensure form is rendered
+      setTimeout(() => {
+        formRef.current?.scrollIntoView({ 
+          behavior: "smooth", 
+          block: "start" 
+        });
+      }, 100);
+    }
+  }, [showAddForm]);
 
   // Calculate next order number when form opens
   useEffect(() => {
@@ -421,7 +456,10 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
 
         {/* Add Question Form */}
         {showAddForm && (
-          <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+          <div 
+            ref={formRef}
+            className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm"
+          >
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-semibold text-gray-900">
                 {editingQuestion ? "Edit Question" : "Add New Question"}
@@ -661,7 +699,10 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
         )}
 
         {/* Questions List - MCQ Display */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+        <div 
+          ref={questionsListRef}
+          className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm"
+        >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold text-gray-900">
               Questions List {pagination.total > 0 && `(${pagination.total})`}
@@ -868,8 +909,6 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
                   totalPages={pagination.totalPages}
                   onPageChange={(newPage) => {
                     setPagination((prev) => ({ ...prev, page: newPage }));
-                    // Scroll to top of questions list
-                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   showPrevNext={true}
                   maxVisible={5}
