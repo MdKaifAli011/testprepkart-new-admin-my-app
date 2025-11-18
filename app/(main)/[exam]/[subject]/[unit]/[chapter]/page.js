@@ -27,6 +27,7 @@ import {
 } from "../../../../lib/hierarchicalNavigation";
 
 import RichContent from "../../../../components/RichContent";
+import PracticeTestList from "../../../../components/PracticeTestList";
 import { logger } from "@/utils/logger";
 
 const TABS = ["Overview", "Discussion Forum", "Practice Test", "Performance"];
@@ -317,17 +318,13 @@ const ChapterPage = () => {
                 ),
                 "Practice Test": (
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">
-                      Practice Tests
-                    </h3>
-                    <p className="text-gray-600 mb-4">
-                      Take practice tests for {chapter.name} topics.
-                    </p>
-                    <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                      <p className="text-sm text-gray-500 italic">
-                        Practice tests will be available soon.
-                      </p>
-                    </div>
+                 
+                    <PracticeTestList
+                      examId={exam._id}
+                      subjectId={subject._id}
+                      unitId={unit._id}
+                      chapterId={chapter._id}
+                    />
                   </div>
                 ),
                 Performance: (

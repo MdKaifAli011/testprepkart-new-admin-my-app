@@ -4,6 +4,7 @@ import PracticeSubCategory from "@/models/PracticeSubCategory";
 import PracticeCategory from "@/models/PracticeCategory";
 import Topic from "@/models/Topic";
 import SubTopic from "@/models/SubTopic";
+import Chapter from "@/models/Chapter";
 import mongoose from "mongoose";
 import { parsePagination, createPaginationResponse } from "@/utils/pagination";
 import {
@@ -56,20 +57,104 @@ export async function GET(request) {
 
     // Get filters
     const categoryId = searchParams.get("categoryId");
+    const examId = searchParams.get("examId");
+    const subjectId = searchParams.get("subjectId");
+    const unitId = searchParams.get("unitId");
+    const chapterId = searchParams.get("chapterId");
+    const topicId = searchParams.get("topicId");
+    const subTopicId = searchParams.get("subTopicId");
     const statusFilterParam = searchParams.get("status") || STATUS.ACTIVE;
     const statusFilter = statusFilterParam.toLowerCase();
 
-    // Build query
+    // Build query - show tests ONLY at the exact hierarchy level they're linked to
+    // Tests linked to a topic should ONLY appear on that topic page, not on parent chapter/unit pages
     const query = {};
     if (statusFilter !== "all") {
       query.status = { $regex: new RegExp(`^${statusFilter}$`, "i") };
     }
+    
+    // Filter by categoryId, examId, or subjectId
+    // Priority: categoryId > examId > subjectId
     if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) {
       query.categoryId = categoryId;
+    } else if (examId && mongoose.Types.ObjectId.isValid(examId)) {
+      // Find categories for this exam
+      const categories = await PracticeCategory.find({ examId, status: { $regex: new RegExp(`^${STATUS.ACTIVE}$`, "i") } }).select("_id").lean();
+      const categoryIds = categories.map(c => c._id);
+      if (categoryIds.length > 0) {
+        query.categoryId = { $in: categoryIds };
+      } else {
+        // No categories found, return empty result
+        query.categoryId = { $in: [] };
+      }
+    } else if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
+      // Find categories for this subject
+      const categories = await PracticeCategory.find({ subjectId, status: { $regex: new RegExp(`^${STATUS.ACTIVE}$`, "i") } }).select("_id").lean();
+      const categoryIds = categories.map(c => c._id);
+      if (categoryIds.length > 0) {
+        query.categoryId = { $in: categoryIds };
+      } else {
+        // No categories found, return empty result
+        query.categoryId = { $in: [] };
+      }
+    }
+    
+    // Match tests ONLY at the exact level being viewed
+    // Priority: subtopic > topic > chapter > unit > subject > exam (most specific first)
+    const hierarchicalConditions = [];
+    
+    if (subTopicId && mongoose.Types.ObjectId.isValid(subTopicId)) {
+      // If viewing a subtopic, show only tests linked directly to that subtopic
+      query.subTopicId = subTopicId;
+    } else if (topicId && mongoose.Types.ObjectId.isValid(topicId)) {
+      // If viewing a topic, show tests linked to that topic (subTopicId must be null/not set)
+      hierarchicalConditions.push({ topicId });
+      hierarchicalConditions.push({ 
+        $or: [
+          { subTopicId: null }, 
+          { subTopicId: { $exists: false } }
+        ] 
+      });
+    } else if (chapterId && mongoose.Types.ObjectId.isValid(chapterId)) {
+      // If viewing a chapter, show tests linked directly to that chapter (topicId and subTopicId must be null/not set)
+      hierarchicalConditions.push({ chapterId });
+      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
+    } else if (unitId && mongoose.Types.ObjectId.isValid(unitId)) {
+      // If viewing a unit, show tests linked directly to that unit (chapterId, topicId, subTopicId must be null/not set)
+      hierarchicalConditions.push({ unitId });
+      hierarchicalConditions.push({ $or: [{ chapterId: null }, { chapterId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
+    } else if (subjectId && mongoose.Types.ObjectId.isValid(subjectId) && !unitId && !chapterId && !topicId && !subTopicId) {
+      // If viewing a subject (and no lower level IDs), show tests linked directly to that subject (unitId, chapterId, topicId, subTopicId must be null/not set)
+      hierarchicalConditions.push({ $or: [{ unitId: null }, { unitId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ chapterId: null }, { chapterId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
+    } else if (examId && mongoose.Types.ObjectId.isValid(examId) && !subjectId && !unitId && !chapterId && !topicId && !subTopicId) {
+      // If viewing an exam (and no lower level IDs), show tests linked directly to that exam (unitId, chapterId, topicId, subTopicId must be null/not set)
+      hierarchicalConditions.push({ $or: [{ unitId: null }, { unitId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ chapterId: null }, { chapterId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ topicId: null }, { topicId: { $exists: false } }] });
+      hierarchicalConditions.push({ $or: [{ subTopicId: null }, { subTopicId: { $exists: false } }] });
+    }
+    
+    // Add hierarchical conditions to query if any exist
+    if (hierarchicalConditions.length > 0) {
+      if (query.$and) {
+        query.$and = [...query.$and, ...hierarchicalConditions];
+      } else {
+        query.$and = hierarchicalConditions;
+      }
     }
 
-    // Create cache key
-    const cacheKey = `practiceSubCategories-${JSON.stringify(query)}-${page}-${limit}`;
+    // Create cache key (include all query parameters)
+    const cacheKey = `practiceSubCategories-${JSON.stringify({
+      ...query,
+      page,
+      limit,
+    })}`;
     const now = Date.now();
 
     // Check cache (only for active status)

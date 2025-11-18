@@ -162,39 +162,40 @@ export const fetchExamById = async (examId) => {
 export const fetchSubjectsByExam = async (examId, options = {}) => {
   try {
     const { page = 1, limit = 100 } = options;
-    
+
     if (!examId) {
       logger.warn("fetchSubjectsByExam: No examId provided");
       return [];
     }
-    
+
     const url = `/subject?examId=${examId}&page=${page}&limit=${limit}&status=${STATUS.ACTIVE}`;
-    
+
     const response = await api.get(url);
 
     if (response.data?.success) {
       const subjects = response.data.data || [];
-      
+
       // Handle paginated response - API already filters by examId, but let's verify
       if (response.data.pagination) {
         // Double-check that subjects belong to the correct exam
         const validSubjects = subjects.filter((subject) => {
           const subjectExamId = subject.examId?._id || subject.examId;
-          const matchesExam = 
+          const matchesExam =
             String(subjectExamId) === String(examId) ||
-            subject.examId?.name?.toLowerCase() === String(examId).toLowerCase();
+            subject.examId?.name?.toLowerCase() ===
+              String(examId).toLowerCase();
           const matchesStatus = subject.status
             ? subject.status.toLowerCase() === STATUS.ACTIVE.toLowerCase()
             : false;
           return matchesExam && matchesStatus;
         });
-        
+
         // Sort by orderNumber
         return validSubjects.sort(
           (a, b) => (a.orderNumber || 0) - (b.orderNumber || 0)
         );
       }
-      
+
       // Handle legacy response format
       const filteredSubjects = subjects.filter((subject) => {
         const subjectExamId = subject.examId?._id || subject.examId;
@@ -212,7 +213,7 @@ export const fetchSubjectsByExam = async (examId, options = {}) => {
         (a, b) => (a.orderNumber || 0) - (b.orderNumber || 0)
       );
     }
-    
+
     logger.warn("fetchSubjectsByExam: Response not successful:", response.data);
     return [];
   } catch (error) {
@@ -709,9 +710,12 @@ export const fetchSubjectDetailsById = async (subjectId) => {
 
   try {
     if (isServer) {
-      const response = await fetch(`${baseUrl}/api/subject/${subjectId}/details`, {
-        next: { revalidate: 60 },
-      });
+      const response = await fetch(
+        `${baseUrl}/api/subject/${subjectId}/details`,
+        {
+          next: { revalidate: 60 },
+        }
+      );
 
       if (response.ok) {
         const data = await response.json();
@@ -813,9 +817,12 @@ export const fetchChapterDetailsById = async (chapterId) => {
 
   try {
     if (isServer) {
-      const response = await fetch(`${baseUrl}/api/chapter/${chapterId}/details`, {
-        next: { revalidate: 60 },
-      });
+      const response = await fetch(
+        `${baseUrl}/api/chapter/${chapterId}/details`,
+        {
+          next: { revalidate: 60 },
+        }
+      );
 
       if (response.ok) {
         const data = await response.json();
@@ -917,9 +924,12 @@ export const fetchSubTopicDetailsById = async (subTopicId) => {
 
   try {
     if (isServer) {
-      const response = await fetch(`${baseUrl}/api/subtopic/${subTopicId}/details`, {
-        next: { revalidate: 60 },
-      });
+      const response = await fetch(
+        `${baseUrl}/api/subtopic/${subTopicId}/details`,
+        {
+          next: { revalidate: 60 },
+        }
+      );
 
       if (response.ok) {
         const data = await response.json();
@@ -957,6 +967,240 @@ export const fetchSubTopicDetailsById = async (subTopicId) => {
       metaDescription: "",
       keywords: "",
     };
+  }
+};
+
+// ========== PRACTICE TEST API FUNCTIONS ==========
+
+// Fetch practice subcategories (practice tests/papers) with hierarchical filters
+export const fetchPracticeTests = async (filters = {}) => {
+  try {
+    const {
+      categoryId,
+      examId,
+      subjectId,
+      unitId,
+      chapterId,
+      topicId,
+      subTopicId,
+      status = STATUS.ACTIVE,
+      page = 1,
+      limit = 100,
+    } = filters;
+
+    const isServer = typeof window === "undefined";
+    const baseUrl = getBaseUrl();
+
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (categoryId) params.append("categoryId", categoryId);
+    if (examId) params.append("examId", examId);
+    if (subjectId) params.append("subjectId", subjectId);
+    if (unitId) params.append("unitId", unitId);
+    if (chapterId) params.append("chapterId", chapterId);
+    if (topicId) params.append("topicId", topicId);
+    if (subTopicId) params.append("subTopicId", subTopicId);
+    params.append("status", status);
+    params.append("page", page.toString());
+    params.append("limit", limit.toString());
+
+    const url = `${baseUrl}/api/practice/subcategory?${params.toString()}`;
+
+    if (isServer) {
+      const response = await fetch(url, {
+        next: { revalidate: 60 },
+      });
+
+      if (!response.ok) {
+        return [];
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        // API handles all filtering, so just return the data
+        return data.data || [];
+      }
+      return [];
+    } else {
+      // Client-side: use axios
+      const response = await api.get(
+        `/practice/subcategory?${params.toString()}`
+      );
+
+      if (response.data.success && response.data.data) {
+        // API handles all filtering, so just return the data
+        return response.data.data || [];
+      }
+      return [];
+    }
+  } catch (error) {
+    logger.error("Error fetching practice tests:", error);
+    return [];
+  }
+};
+
+// Fetch practice categories for an exam/subject
+export const fetchPracticeCategories = async (filters = {}) => {
+  try {
+    const { examId, subjectId, status = STATUS.ACTIVE } = filters;
+
+    const isServer = typeof window === "undefined";
+    const baseUrl = getBaseUrl();
+
+    const params = new URLSearchParams();
+    if (examId) params.append("examId", examId);
+    if (subjectId) params.append("subjectId", subjectId);
+    params.append("status", status);
+    params.append("limit", "100");
+
+    const url = `${baseUrl}/api/practice/category?${params.toString()}`;
+
+    if (isServer) {
+      const response = await fetch(url, {
+        next: { revalidate: 60 },
+      });
+
+      if (!response.ok) {
+        return [];
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        let categories = data.data || [];
+
+        // Client-side filtering
+        if (examId) {
+          categories = categories.filter(
+            (cat) =>
+              (cat.examId?._id || cat.examId) === examId ||
+              cat.examId === examId
+          );
+        }
+        if (subjectId) {
+          categories = categories.filter(
+            (cat) =>
+              (cat.subjectId?._id || cat.subjectId) === subjectId ||
+              cat.subjectId === subjectId
+          );
+        }
+
+        return categories;
+      }
+      return [];
+    } else {
+      const response = await api.get(`/practice/category?${params.toString()}`);
+
+      if (response.data.success && response.data.data) {
+        let categories = response.data.data || [];
+
+        // Client-side filtering
+        if (examId) {
+          categories = categories.filter(
+            (cat) =>
+              (cat.examId?._id || cat.examId) === examId ||
+              cat.examId === examId
+          );
+        }
+        if (subjectId) {
+          categories = categories.filter(
+            (cat) =>
+              (cat.subjectId?._id || cat.subjectId) === subjectId ||
+              cat.subjectId === subjectId
+          );
+        }
+
+        return categories;
+      }
+      return [];
+    }
+  } catch (error) {
+    logger.error("Error fetching practice categories:", error);
+    return [];
+  }
+};
+
+// Fetch practice test (subcategory) by ID
+export const fetchPracticeTestById = async (testId) => {
+  if (!testId) return null;
+
+  const isServer = typeof window === "undefined";
+  const baseUrl = getBaseUrl();
+
+  try {
+    if (isServer) {
+      const response = await fetch(
+        `${baseUrl}/api/practice/subcategory/${testId}`,
+        {
+          next: { revalidate: 60 },
+        }
+      );
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        return data.data;
+      }
+      return null;
+    } else {
+      const response = await api.get(`/practice/subcategory/${testId}`);
+      if (response.data.success && response.data.data) {
+        return response.data.data;
+      }
+      return null;
+    }
+  } catch (error) {
+    logger.error("Error fetching practice test:", error);
+    return null;
+  }
+};
+
+// Fetch all questions for a practice test (no pagination - get all questions)
+export const fetchPracticeTestQuestions = async (subCategoryId) => {
+  if (!subCategoryId) return [];
+
+  const isServer = typeof window === "undefined";
+  const baseUrl = getBaseUrl();
+
+  try {
+    // Fetch all questions (use a high limit to get all)
+    const url = `${baseUrl}/api/practice/question?subCategoryId=${subCategoryId}&status=active&page=1&limit=1000`;
+
+    if (isServer) {
+      const response = await fetch(url, {
+        next: { revalidate: 60 },
+      });
+
+      if (!response.ok) {
+        return [];
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        // Sort by orderNumber
+        return (data.data || []).sort(
+          (a, b) => (a.orderNumber || 0) - (b.orderNumber || 0)
+        );
+      }
+      return [];
+    } else {
+      const response = await api.get(
+        `/practice/question?subCategoryId=${subCategoryId}&status=active&page=1&limit=1000`
+      );
+
+      if (response.data.success && response.data.data) {
+        // Sort by orderNumber
+        return (response.data.data || []).sort(
+          (a, b) => (a.orderNumber || 0) - (b.orderNumber || 0)
+        );
+      }
+      return [];
+    }
+  } catch (error) {
+    logger.error("Error fetching practice test questions:", error);
+    return [];
   }
 };
 

@@ -19,6 +19,7 @@ import { getNextExam, getPreviousExam } from "../lib/hierarchicalNavigation";
 import Link from "next/link";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import RichContent from "../components/RichContent";
+import PracticeTestList from "../components/PracticeTestList";
 import { logger } from "@/utils/logger";
 
 const TABS = ["Overview", "Discussion Forum", "Practice Test", "Performance"];
@@ -227,7 +228,9 @@ const ExamPage = () => {
               <div>Discussion Forum content will appear here...</div>
             )}
             {activeTab === "Practice Test" && (
-              <div>Practice Test content will appear here...</div>
+              <div>
+                <PracticeTestList examId={exam._id} />
+              </div>
             )}
             {activeTab === "Performance" && (
               <div>Performance content will appear here...</div>
