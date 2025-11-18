@@ -10,6 +10,7 @@ import {
   FaPowerOff,
   FaVideo,
   FaCheckCircle,
+  FaFilter,
 } from "react-icons/fa";
 import { ToastContainer, useToast } from "../ui/Toast";
 import api from "@/lib/api";
@@ -18,6 +19,7 @@ import {
   getPermissionMessage,
 } from "../../hooks/usePermissions";
 import { LoadingWrapper, SkeletonPageContent } from "../ui/SkeletonLoader";
+import Pagination from "@/components/shared/Pagination";
 
 const PracticeQuestionManagement = ({ subCategoryId }) => {
   const { canCreate, canEdit, canDelete, canReorder, role } = usePermissions();
@@ -29,6 +31,13 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
   const [questions, setQuestions] = useState([]);
   const [editingQuestion, setEditingQuestion] = useState(null);
   const [isQuestionsLoading, setIsQuestionsLoading] = useState(false);
+  // Pagination state
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+  });
   const [formData, setFormData] = useState({
     question: "",
     optionA: "",
@@ -86,42 +95,63 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
     fetchCurrentSubCategory();
   }, [fetchCurrentSubCategory]);
 
-  // ✅ Fetch Questions
-  const fetchQuestions = useCallback(async () => {
-    if (!subCategoryId) {
-      setQuestions([]);
-      return;
-    }
-    setIsQuestionsLoading(true);
-    try {
-      const response = await api.get(
-        `/practice/question?subCategoryId=${subCategoryId}&status=all`
-      );
-      if (response.data?.success) {
-        setQuestions(response.data.data || []);
-      } else {
+  // ✅ Fetch Questions with Pagination
+  const fetchQuestions = useCallback(
+    async (page = 1, limit = 10) => {
+      if (!subCategoryId) {
         setQuestions([]);
+        setPagination({ page: 1, limit: 10, total: 0, totalPages: 0 });
+        return;
       }
-    } catch (err) {
-      console.error("❌ Error fetching questions:", err);
-      showErrorRef.current("Failed to load questions");
-      setQuestions([]);
-    } finally {
-      setIsQuestionsLoading(false);
-    }
+      setIsQuestionsLoading(true);
+      try {
+        const response = await api.get(
+          `/practice/question?subCategoryId=${subCategoryId}&status=all&page=${page}&limit=${limit}`
+        );
+        if (response.data?.success) {
+          setQuestions(response.data.data || []);
+          // Update pagination from response
+          if (response.data.pagination) {
+            setPagination({
+              page: response.data.pagination.page || page,
+              limit: response.data.pagination.limit || limit,
+              total: response.data.pagination.total || 0,
+              totalPages: response.data.pagination.totalPages || 0,
+            });
+          }
+        } else {
+          setQuestions([]);
+          setPagination({ page: 1, limit: 10, total: 0, totalPages: 0 });
+        }
+      } catch (err) {
+        console.error("❌ Error fetching questions:", err);
+        showErrorRef.current("Failed to load questions");
+        setQuestions([]);
+        setPagination({ page: 1, limit: 10, total: 0, totalPages: 0 });
+      } finally {
+        setIsQuestionsLoading(false);
+      }
+    },
+    [subCategoryId]
+  );
+
+  // Reset pagination when subCategoryId changes
+  useEffect(() => {
+    setPagination({ page: 1, limit: 10, total: 0, totalPages: 0 });
   }, [subCategoryId]);
 
   useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+    fetchQuestions(pagination.page, pagination.limit);
+  }, [fetchQuestions, pagination.page, pagination.limit, subCategoryId]);
 
   // Calculate next order number when form opens
   useEffect(() => {
     if (showAddForm && subCategoryId && !editingQuestion) {
-      const maxOrder = questions.length > 0
-        ? Math.max(...questions.map(q => q.orderNumber || 0))
-        : 0;
-      setFormData(prev => ({
+      const maxOrder =
+        questions.length > 0
+          ? Math.max(...questions.map((q) => q.orderNumber || 0))
+          : 0;
+      setFormData((prev) => ({
         ...prev,
         orderNumber: (maxOrder + 1).toString(),
       }));
@@ -193,7 +223,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
         `/practice/question/${questionToDelete._id}`
       );
       if (response.data?.success) {
-        await fetchQuestions();
+        await fetchQuestions(pagination.page, pagination.limit);
         success("Question deleted successfully!");
       } else {
         throw new Error(response.data?.message || "Failed to delete question");
@@ -256,7 +286,7 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
         videoLink: formData.videoLink?.trim() || "",
         detailsExplanation: formData.detailsExplanation?.trim() || "",
       };
-      
+
       // Add orderNumber if provided
       if (formData.orderNumber && formData.orderNumber.trim()) {
         payload.orderNumber = parseInt(formData.orderNumber);
@@ -273,7 +303,14 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
       }
 
       if (response.data?.success) {
-        await fetchQuestions();
+        // If creating a new question, go to last page. If updating, stay on current page.
+        if (editingQuestion) {
+          await fetchQuestions(pagination.page, pagination.limit);
+        } else {
+          // For new questions, fetch the last page to show the newly created question
+          // First, we need to get the total count, but for simplicity, just refresh current page
+          await fetchQuestions(pagination.page, pagination.limit);
+        }
         success(
           `Question ${editingQuestion ? "updated" : "created"} successfully!`
         );
@@ -627,8 +664,35 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
         <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold text-gray-900">
-              Questions List ({questions.length})
+              Questions List {pagination.total > 0 && `(${pagination.total})`}
             </h2>
+            {/* Items per page selector */}
+            {pagination.total > 0 && (
+              <div className="flex items-center gap-2">
+                <FaFilter className="text-gray-400 text-sm" />
+                <label htmlFor="itemsPerPage" className="text-sm text-gray-600">
+                  Show:
+                </label>
+                <select
+                  id="itemsPerPage"
+                  value={pagination.limit}
+                  onChange={(e) => {
+                    const newLimit = parseInt(e.target.value, 10);
+                    setPagination((prev) => ({
+                      ...prev,
+                      limit: newLimit,
+                      page: 1, // Reset to first page when changing limit
+                    }));
+                  }}
+                  className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors cursor-pointer"
+                >
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+            )}
           </div>
 
           <LoadingWrapper
@@ -770,6 +834,40 @@ const PracticeQuestionManagement = ({ subCategoryId }) => {
               </div>
             )}
           </LoadingWrapper>
+
+          {/* Pagination */}
+          {pagination.totalPages > 0 && (
+            <div className="mt-6 pt-6 border-t border-gray-200">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+                <div className="text-sm text-gray-600">
+                  Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
+                  {Math.min(
+                    pagination.page * pagination.limit,
+                    pagination.total
+                  )}{" "}
+                  of {pagination.total} questions
+                </div>
+                {pagination.totalPages > 1 && (
+                  <div className="text-sm text-gray-600">
+                    Page {pagination.page} of {pagination.totalPages}
+                  </div>
+                )}
+              </div>
+              {pagination.totalPages > 1 && (
+                <Pagination
+                  currentPage={pagination.page}
+                  totalPages={pagination.totalPages}
+                  onPageChange={(newPage) => {
+                    setPagination((prev) => ({ ...prev, page: newPage }));
+                    // Scroll to top of questions list
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  showPrevNext={true}
+                  maxVisible={5}
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </>

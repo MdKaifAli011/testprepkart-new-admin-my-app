@@ -116,7 +116,7 @@ const UnitsManagement = () => {
       setIsDataLoading(true);
       setError(null);
       // Fetch all units including inactive ones for admin management
-      const response = await api.get("/unit?status=all&limit=1000");
+      const response = await api.get("/unit?status=all&limit=10000");
 
       if (response.data.success) {
         setUnits(response.data.data || []);
@@ -138,10 +138,11 @@ const UnitsManagement = () => {
   // Fetch exams from API using Axios
   const fetchExams = async () => {
     try {
-      const response = await api.get("/exam");
+      // Fetch all exams (active and inactive) for dropdown
+      const response = await api.get("/exam?status=all");
 
       if (response.data.success) {
-        setExams(response.data.data);
+        setExams(response.data.data || []);
       } else {
         console.error("Failed to fetch exams:", response.data.message);
       }
@@ -153,10 +154,11 @@ const UnitsManagement = () => {
   // Fetch subjects from API using Axios
   const fetchSubjects = async () => {
     try {
-      const response = await api.get("/subject");
+      // Fetch all subjects (active and inactive) for dropdown
+      const response = await api.get("/subject?status=all");
 
       if (response.data.success) {
-        setSubjects(response.data.data);
+        setSubjects(response.data.data || []);
       } else {
         console.error("Failed to fetch subjects:", response.data.message);
       }
@@ -741,7 +743,7 @@ const UnitsManagement = () => {
                     {subjects
                       ?.filter(
                         (subject) =>
-                          subject.examId._id === formData.examId ||
+                          subject.examId?._id === formData.examId ||
                           subject.examId === formData.examId
                       )
                       .map((subject) => (

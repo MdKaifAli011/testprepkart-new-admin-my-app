@@ -66,7 +66,7 @@ const SubTopicsManagement = () => {
       isFetchingRef.current = true;
       setIsDataLoading(true);
       setError(null);
-      const response = await api.get("/subtopic");
+      const response = await api.get("/subtopic?status=all&limit=10000");
 
       if (response.data.success) {
         setSubTopics(response.data.data);

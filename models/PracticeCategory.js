@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Exam from "./Exam";
+import Exam from "./Exam.js";
 
 const practiceCategorySchema = new mongoose.Schema(
   {

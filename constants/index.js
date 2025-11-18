@@ -20,7 +20,7 @@ export const API_CONFIG = {
 export const PAGINATION = {
   DEFAULT_PAGE: 1,
   DEFAULT_LIMIT: 10,
-  MAX_LIMIT: 100,
+  MAX_LIMIT: 10000, // Increased for admin panel to fetch all data
   MIN_LIMIT: 5,
 };
 

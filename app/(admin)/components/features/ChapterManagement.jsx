@@ -83,7 +83,7 @@ const ChaptersManagement = () => {
       setIsDataLoading(true);
       setError(null);
       // Fetch all chapters (active and inactive) for admin management
-      const response = await api.get("/chapter?status=all");
+      const response = await api.get("/chapter?status=all&limit=10000");
 
       if (response.data.success) {
         setChapters(response.data.data || []);

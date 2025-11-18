@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "import:neet-biology": "node scripts/import-neet-biology-data.mjs"
   },
   "dependencies": {
     "@lexical/history": "^0.38.1",

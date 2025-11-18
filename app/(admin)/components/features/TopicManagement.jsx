@@ -62,7 +62,7 @@ const TopicManagement = () => {
       isFetchingRef.current = true;
       setIsDataLoading(true);
       setError(null);
-      const response = await api.get("/topic");
+      const response = await api.get("/topic?status=all&limit=10000");
 
       if (response.data.success) {
         setTopics(response.data.data);

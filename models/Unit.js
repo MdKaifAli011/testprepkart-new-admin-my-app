@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import Subject from "./Subject";
-import Exam from "./Exam";
+import Subject from "./Subject.js";
+import Exam from "./Exam.js";
 
 const unitSchema = new mongoose.Schema(
   {

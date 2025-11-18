@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Exam from "./Exam";
+import Exam from "./Exam.js";
 
 const subjectSchema = new mongoose.Schema(
   {
@@ -48,10 +48,13 @@ subjectSchema.pre("findOneAndDelete", async function () {
       const Chapter = mongoose.models.Chapter || mongoose.model("Chapter");
       const Topic = mongoose.models.Topic || mongoose.model("Topic");
       const SubTopic = mongoose.models.SubTopic || mongoose.model("SubTopic");
-      const SubjectDetails = mongoose.models.SubjectDetails || mongoose.model("SubjectDetails");
+      const SubjectDetails =
+        mongoose.models.SubjectDetails || mongoose.model("SubjectDetails");
 
       // Delete subject details first
-      const subjectDetailsResult = await SubjectDetails.deleteMany({ subjectId: subject._id });
+      const subjectDetailsResult = await SubjectDetails.deleteMany({
+        subjectId: subject._id,
+      });
       console.log(
         `🗑️ Cascading delete: Deleted ${subjectDetailsResult.deletedCount} SubjectDetails for subject ${subject._id}`
       );
@@ -127,4 +130,3 @@ if (mongoose.connection?.models?.Subject) {
 const Subject = mongoose.model("Subject", subjectSchema);
 
 export default Subject;
-
