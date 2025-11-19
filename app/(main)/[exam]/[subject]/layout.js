@@ -64,18 +64,18 @@ export async function generateMetadata({ params }) {
       title: (adminTitle && adminTitle.length > 0)
         ? adminTitle
         : (subject.name && exam?.name
-          ? `${subject.name} - ${exam.name}`
-          : subject.name || "Subject"),
+          ? `${subject.name} - ${exam.name} Exam Preparation | Study Materials & Practice Tests`
+          : `${subject.name || "Subject"} - Exam Preparation`),
       metaDescription: (adminMetaDescription && adminMetaDescription.length > 0)
         ? adminMetaDescription
         : (subject.name && exam?.name
-          ? `Prepare for ${subject.name} in ${exam.name} exam with comprehensive study materials and practice tests.`
-          : `Prepare for ${subject.name || "Subject"} with comprehensive study materials.`),
+          ? `Prepare for ${subject.name} in ${exam.name} exam with comprehensive study materials, practice tests, and expert guidance. Access free ${subject.name} preparation resources and track your progress.`
+          : `Prepare for ${subject.name || "Subject"} with comprehensive study materials, practice tests, and expert guidance.`),
       keywords: (adminKeywords && adminKeywords.length > 0)
         ? adminKeywords
         : (subject.name && exam?.name
-          ? `${subject.name}, ${exam.name}`
-          : subject.name || "Subject"),
+          ? `${subject.name}, ${exam.name}, ${subject.name} ${exam.name}, ${subject.name} preparation, ${subject.name} study materials, ${exam.name} ${subject.name} practice tests`
+          : `${subject.name || "Subject"}, ${subject.name || "Subject"} preparation, study materials`),
     };
 
     return generateSEO(seoData, {

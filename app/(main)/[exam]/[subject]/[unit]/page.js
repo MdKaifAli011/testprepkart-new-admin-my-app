@@ -1,20 +1,10 @@
-"use client";
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
+import { notFound } from "next/navigation";
 import MainLayout from "../../../layout/MainLayout";
-import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  FaBook,
-  FaGraduationCap,
-  FaUsers,
-  FaChartLine,
-  FaTrophy,
-  FaChevronLeft,
-  FaChevronRight,
-} from "react-icons/fa";
+import { FaBook } from "react-icons/fa";
 import ListItem from "../../../components/ListItem";
-import LoadingState from "../../../components/LoadingState";
-import ErrorState from "../../../components/ErrorState";
+import TabsClient from "../../../components/TabsClient";
+import NavigationClient from "../../../components/NavigationClient";
 import { ERROR_MESSAGES } from "@/constants";
 import {
   fetchExamById,
@@ -32,168 +22,94 @@ import {
   getPreviousUnit,
 } from "../../../lib/hierarchicalNavigation";
 
-import RichContent from "../../../components/RichContent";
-import PracticeTestList from "../../../components/PracticeTestList";
-import { logger } from "@/utils/logger";
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-const TABS = ["Overview", "Discussion Forum", "Practice Test", "Performance"];
+const UnitPage = async ({ params }) => {
+  const { exam: examId, subject: subjectSlug, unit: unitSlug } = await params;
 
-const UnitPage = () => {
-  const { exam: examId, subject: subjectSlug, unit: unitSlug } = useParams();
-  const router = useRouter();
-  const [activeTab, setActiveTab] = useState(TABS[0]);
-
-  // Data states
-  const [exam, setExam] = useState(null);
-  const [subject, setSubject] = useState(null);
-  const [unit, setUnit] = useState(null);
-  const [unitDetails, setUnitDetails] = useState(null);
-  const [chapters, setChapters] = useState([]);
-  const [units, setUnits] = useState([]);
-  const [currentUnitIndex, setCurrentUnitIndex] = useState(-1);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [nextNav, setNextNav] = useState(null);
-  const [prevNav, setPrevNav] = useState(null);
-
-  // Fetch exam, subject, unit, and chapters
-  useEffect(() => {
-    let isCancelled = false;
-
-    const loadData = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        // Fetch exam
-        const fetchedExam = await fetchExamById(examId);
-        if (isCancelled) return;
-        
-        if (!fetchedExam) {
-          setError("Exam not found");
-          return;
-        }
-        setExam(fetchedExam);
-
-        // Fetch subjects for this exam
-        const examIdValue = fetchedExam._id || examId;
-        const fetchedSubjects = await fetchSubjectsByExam(examIdValue);
-        if (isCancelled) return;
-
-        // Find subject by slug
-        const foundSubject = findByIdOrSlug(fetchedSubjects, subjectSlug);
-        if (!foundSubject) {
-          setError("Subject not found");
-          return;
-        }
-        
-        // Fetch full subject data including content
-        const fullSubjectData = await fetchSubjectById(foundSubject._id);
-        if (isCancelled) return;
-        setSubject(fullSubjectData || foundSubject);
-
-        // Fetch units for this subject
-        const fetchedUnits = await fetchUnitsBySubject(
-          foundSubject._id,
-          examIdValue
-        );
-        if (isCancelled) return;
-        setUnits(fetchedUnits);
-
-        // Find unit by slug
-        const foundUnit = findByIdOrSlug(fetchedUnits, unitSlug);
-        if (!foundUnit) {
-          setError("Unit not found");
-          return;
-        }
-        
-        // Fetch full unit data
-        const fullUnitData = await fetchUnitById(foundUnit._id);
-        if (isCancelled) return;
-        setUnit(fullUnitData || foundUnit);
-
-        // Fetch unit details separately
-        const details = await fetchUnitDetailsById(foundUnit._id);
-        if (isCancelled) return;
-        setUnitDetails(details || {
-          content: "",
-          title: "",
-          metaDescription: "",
-          keywords: "",
-        });
-
-        // Find current unit index for navigation
-        const unitIndex = fetchedUnits.findIndex(
-          (u) =>
-            u._id === foundUnit._id ||
-            createSlug(u.name) === unitSlug ||
-            u.name?.toLowerCase() === unitSlug.toLowerCase()
-        );
-        setCurrentUnitIndex(unitIndex);
-
-        // Fetch chapters for this unit
-        const fetchedChapters = await fetchChaptersByUnit(foundUnit._id);
-        if (isCancelled) return;
-        setChapters(fetchedChapters);
-
-        // Calculate hierarchical navigation
-        const next = await getNextUnit({
-          examId: examIdValue,
-          examSlug: createSlug(fetchedExam.name),
-          subjectId: foundSubject._id,
-          subjectSlug: createSlug(foundSubject.name),
-          unitId: foundUnit._id,
-          unitSlug: createSlug(foundUnit.name),
-          currentIndex: unitIndex,
-          allItems: fetchedUnits,
-        });
-        if (isCancelled) return;
-        setNextNav(next);
-
-        const prev = await getPreviousUnit({
-          examId: examIdValue,
-          examSlug: createSlug(fetchedExam.name),
-          subjectId: foundSubject._id,
-          subjectSlug: createSlug(foundSubject.name),
-          unitId: foundUnit._id,
-          unitSlug: createSlug(foundUnit.name),
-          currentIndex: unitIndex,
-          allItems: fetchedUnits,
-        });
-        if (isCancelled) return;
-        setPrevNav(prev);
-      } catch (err) {
-        if (!isCancelled) {
-          logger.error("Error loading unit data:", err);
-          setError("Failed to load unit data. Please try again later.");
-        }
-      } finally {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    if (examId && subjectSlug && unitSlug) {
-      loadData();
-    }
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [examId, subjectSlug, unitSlug]);
-
-  if (isLoading) {
-    return <LoadingState />;
+  // Fetch exam
+  const fetchedExam = await fetchExamById(examId);
+  if (!fetchedExam) {
+    notFound();
   }
 
-  if (error || !exam || !subject || !unit) {
-    return <ErrorState message={error || ERROR_MESSAGES.UNIT_NOT_FOUND} />;
+  const examIdValue = fetchedExam._id || examId;
+
+  // Fetch subjects for this exam
+  const fetchedSubjects = await fetchSubjectsByExam(examIdValue);
+
+  // Find subject by slug
+  const foundSubject = findByIdOrSlug(fetchedSubjects, subjectSlug);
+  if (!foundSubject) {
+    notFound();
   }
 
-  const examSlug = createSlug(exam.name);
-  const subjectSlugValue = createSlug(subject.name);
-  const unitSlugValue = createSlug(unit.name);
+  // Fetch full subject data
+  const fullSubjectData = await fetchSubjectById(foundSubject._id);
+  const subject = fullSubjectData || foundSubject;
+
+  // Fetch units for this subject
+  const fetchedUnits = await fetchUnitsBySubject(
+    foundSubject._id,
+    examIdValue
+  );
+
+  // Find unit by slug
+  const foundUnit = findByIdOrSlug(fetchedUnits, unitSlug);
+  if (!foundUnit) {
+    notFound();
+  }
+
+  // Fetch full unit data and details in parallel
+  const [fullUnitData, unitDetails, fetchedChapters] = await Promise.all([
+    fetchUnitById(foundUnit._id),
+    fetchUnitDetailsById(foundUnit._id).catch(() => ({
+      content: "",
+      title: "",
+      metaDescription: "",
+      keywords: "",
+    })),
+    fetchChaptersByUnit(foundUnit._id),
+  ]);
+
+  const unit = fullUnitData || foundUnit;
+
+  // Find current unit index for navigation
+  const unitIndex = fetchedUnits.findIndex(
+    (u) =>
+      u._id === foundUnit._id ||
+      createSlug(u.name) === unitSlug ||
+      u.name?.toLowerCase() === unitSlug.toLowerCase()
+  );
+
+  const examSlug = createSlug(fetchedExam.name);
+  const subjectSlugValue = subject.slug || createSlug(subject.name);
+  const unitSlugValue = unit.slug || createSlug(unit.name);
+
+  // Calculate hierarchical navigation
+  const [nextNav, prevNav] = await Promise.all([
+    getNextUnit({
+      examId: examIdValue,
+      examSlug: examSlug,
+      subjectId: foundSubject._id,
+      subjectSlug: subjectSlugValue,
+      unitId: foundUnit._id,
+      unitSlug: unitSlugValue,
+      currentIndex: unitIndex,
+      allItems: fetchedUnits,
+    }),
+    getPreviousUnit({
+      examId: examIdValue,
+      examSlug: examSlug,
+      subjectId: foundSubject._id,
+      subjectSlug: subjectSlugValue,
+      unitId: foundUnit._id,
+      unitSlug: unitSlugValue,
+      currentIndex: unitIndex,
+      allItems: fetchedUnits,
+    }),
+  ]);
 
   return (
     <MainLayout>
@@ -209,7 +125,7 @@ const UnitPage = () => {
                     {unit.name}
                   </h1>
                   <p className="text-sm text-gray-600 mt-1">
-                    {exam.name} &gt; {subject.name} &gt; {unit.name}
+                    {fetchedExam.name} &gt; {subject.name} &gt; {unit.name}
                   </p>
                 </div>
               </div>
@@ -232,92 +148,14 @@ const UnitPage = () => {
         </section>
 
         {/* Tabs */}
-        <section className="bg-white rounded-xl shadow-md border border-gray-100">
-          <nav className="flex justify-around border-b border-gray-200 bg-gray-50">
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`relative px-5 py-3 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "text-blue-600 border-b-2 border-blue-600"
-                      : "text-gray-500 hover:text-gray-700"
-                  }`}
-                >
-                  {tab}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="p-6 md:p-8 min-h-[200px]">
-            <div className="text-gray-600 leading-relaxed">
-              {
-                {
-                  Overview: (
-                    <div className="space-y-4">
-                      {unitDetails?.content ? (
-                        <RichContent html={unitDetails.content} />
-                      ) : (
-                        <>
-                          <h3 className="text-xl font-bold text-gray-900 mb-2">
-                            No content available for this unit.
-                          </h3>
-                        <p className="text-gray-600 mb-4">
-                          Content can be added from the admin panel.
-                        </p>
-                        </>
-                      )}
-                    </div>
-                  ),
-                  "Discussion Forum": (
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-900 mb-2">
-                        Discussion Forum
-                      </h3>
-                      <p className="text-gray-600 mb-4">
-                        Connect with fellow students studying {unit.name} for{" "}
-                        {subject.name} in {exam.name}.
-                      </p>
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                        <p className="text-sm text-gray-500 italic">
-                          Discussion forum features will be available soon.
-                        </p>
-                      </div>
-                    </div>
-                  ),
-                  "Practice Test": (
-                    <div>
-                      <PracticeTestList
-                        examId={exam._id}
-                        subjectId={subject._id}
-                        unitId={unit._id}
-                      />
-                    </div>
-                  ),
-                  Performance: (
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-900 mb-2">
-                        Performance Analytics
-                      </h3>
-                      <p className="text-gray-600 mb-4">
-                        Track your performance in {unit.name} across all
-                        chapters.
-                      </p>
-                      <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                        <p className="text-sm text-gray-500 italic">
-                          Performance analytics will be available soon.
-                        </p>
-                      </div>
-                    </div>
-                  ),
-                }[activeTab]
-              }
-            </div>
-          </div>
-        </section>
+        <TabsClient
+          content={unitDetails?.content}
+          examId={fetchedExam._id}
+          subjectId={subject._id}
+          unitId={unit._id}
+          entityName={unit.name}
+          entityType="unit"
+        />
 
         {/* Chapters Section */}
         <section className="bg-transparent">
@@ -327,8 +165,8 @@ const UnitPage = () => {
                 <FaBook className="text-lg sm:text-xl text-indigo-600" />
                 <div>
                   <h2 className="text-base sm:text-lg font-semibold text-gray-900">
-              {exam.name} &gt; {subject.name} &gt; {unit.name} Chapters
-            </h2>
+                    {fetchedExam.name} &gt; {subject.name} &gt; {unit.name} Chapters
+                  </h2>
                   <p className="mt-1 text-xs sm:text-sm text-gray-500">
                     Review your status and progress for each chapter in this
                     unit.
@@ -340,26 +178,26 @@ const UnitPage = () => {
                 <span className="text-center">Status</span>
                 <span className="text-center">Progress</span>
               </div>
-          </div>
+            </div>
 
-            {chapters.length > 0 ? (
+            {fetchedChapters.length > 0 ? (
               <div className="divide-y divide-gray-100">
-                {chapters.map((chapter, index) => {
-                const chapterSlug = createSlug(chapter.name);
-                return (
-                  <ListItem
-                    key={chapter._id}
-                    item={{
-                      name: chapter.name,
-                      weightage: chapter.weightage || "20%",
-                      engagement: chapter.engagement || "2.2K",
-                      isCompleted: chapter.isCompleted || false,
-                      progress: chapter.progress || 0,
-                    }}
-                    index={index}
-                    href={`/${examSlug}/${subjectSlugValue}/${unitSlugValue}/${chapterSlug}`}
-                  />
-                );
+                {fetchedChapters.map((chapter, index) => {
+                  const chapterSlug = chapter.slug || createSlug(chapter.name);
+                  return (
+                    <ListItem
+                      key={chapter._id}
+                      item={{
+                        name: chapter.name,
+                        weightage: chapter.weightage || "20%",
+                        engagement: chapter.engagement || "2.2K",
+                        isCompleted: chapter.isCompleted || false,
+                        progress: chapter.progress || 0,
+                      }}
+                      index={index}
+                      href={`/${examSlug}/${subjectSlugValue}/${unitSlugValue}/${chapterSlug}`}
+                    />
+                  );
                 })}
               </div>
             ) : (
@@ -371,40 +209,12 @@ const UnitPage = () => {
         </section>
 
         {/* Navigation */}
-        <section className="bg-white rounded-xl shadow-lg border border-gray-100 p-4 sm:p-6">
-          <div className="flex items-center justify-between">
-            <Link
-              href={`/${examSlug}/${subjectSlugValue}`}
-              className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium transition-colors"
-            >
-              <FaChevronLeft className="text-xs" />
-              <span>Back to {subject.name}</span>
-            </Link>
-
-            <div className="flex items-center gap-4">
-              {prevNav && (
-                <Link
-                  href={prevNav.url}
-                  className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium transition-colors"
-                  title={prevNav.label}
-                >
-                  <FaChevronLeft className="text-xs" />
-                  <span className="hidden sm:inline">Previous</span>
-                </Link>
-              )}
-              {nextNav && (
-                <Link
-                  href={nextNav.url}
-                  className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium transition-colors"
-                  title={nextNav.label}
-                >
-                  <span className="hidden sm:inline">Next</span>
-                  <FaChevronRight className="text-xs" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
+        <NavigationClient
+          backUrl={`/${examSlug}/${subjectSlugValue}`}
+          backLabel={`Back to ${subject.name}`}
+          prevNav={prevNav}
+          nextNav={nextNav}
+        />
       </div>
     </MainLayout>
   );

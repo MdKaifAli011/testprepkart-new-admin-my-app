@@ -154,18 +154,18 @@ export async function generateMetadata({ params }) {
       title: (adminTitle && adminTitle.length > 0) 
         ? adminTitle 
         : (unit.name && subject?.name && exam?.name 
-          ? `${unit.name} - ${subject.name} - ${exam.name}` 
-          : unit.name || "Unit"),
+          ? `${unit.name} - ${subject.name} - ${exam.name} | Study Materials & Practice Tests`
+          : `${unit.name || "Unit"} - Exam Preparation`),
       metaDescription: (adminMetaDescription && adminMetaDescription.length > 0)
         ? adminMetaDescription
         : (unit.name && subject?.name && exam?.name
-          ? `Study ${unit.name} in ${subject.name} for ${exam.name} exam. Get comprehensive notes, practice questions, and expert guidance.`
-          : `Study ${unit.name || "Unit"} with comprehensive study materials.`),
+          ? `Study ${unit.name} in ${subject.name} for ${exam.name} exam. Get comprehensive notes, practice questions, solved examples, and expert guidance. Access free ${unit.name} study materials and track your progress.`
+          : `Study ${unit.name || "Unit"} with comprehensive study materials, practice questions, and expert guidance.`),
       keywords: (adminKeywords && adminKeywords.length > 0)
         ? adminKeywords
         : (unit.name && subject?.name && exam?.name 
-          ? `${unit.name}, ${subject.name}, ${exam.name}` 
-          : unit.name || "Unit"),
+          ? `${unit.name}, ${subject.name}, ${exam.name}, ${unit.name} ${subject.name}, ${unit.name} study materials, ${exam.name} ${unit.name} practice tests`
+          : `${unit.name || "Unit"}, ${unit.name || "Unit"} preparation, study materials`),
     };
 
     // Log the final SEO data being used

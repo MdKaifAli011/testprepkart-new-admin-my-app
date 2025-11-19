@@ -1,11 +1,10 @@
-﻿"use client";
-import React, { useState, useMemo, useEffect, useRef } from "react";
-import { useParams } from "next/navigation";
+﻿import React from "react";
+import { notFound } from "next/navigation";
 import MainLayout from "../layout/MainLayout";
 import { FaGraduationCap } from "react-icons/fa";
 import ListItem from "../components/ListItem";
-import LoadingState from "../components/LoadingState";
-import ErrorState from "../components/ErrorState";
+import TabsClient from "../components/TabsClient";
+import NavigationClient from "../components/NavigationClient";
 import {
   fetchExamById,
   fetchSubjectsByExam,
@@ -13,144 +12,53 @@ import {
   fetchExams,
   fetchExamDetailsById,
 } from "../lib/api";
-import { useDataFetching } from "../lib/hooks/useDataFetching";
 import { ERROR_MESSAGES, PLACEHOLDERS } from "@/constants";
 import { getNextExam, getPreviousExam } from "../lib/hierarchicalNavigation";
 import Link from "next/link";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
-import RichContent from "../components/RichContent";
-import PracticeTestList from "../components/PracticeTestList";
-import { logger } from "@/utils/logger";
 
-const TABS = ["Overview", "Discussion Forum", "Practice Test", "Performance"];
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-const ExamPage = () => {
-  const { exam: examId } = useParams();
-  const [activeTab, setActiveTab] = useState(TABS[0]);
-  const [nextNav, setNextNav] = useState(null);
-  const [prevNav, setPrevNav] = useState(null);
-  const [exams, setExams] = useState([]);
-  const [currentExamIndex, setCurrentExamIndex] = useState(-1);
+const ExamPage = async ({ params }) => {
+  const { exam: examId } = await params;
 
-  // State for exam details
-  const [examDetails, setExamDetails] = useState(null);
+  // Fetch exam data
+  const exam = await fetchExamById(examId);
+  if (!exam) {
+    notFound();
+  }
 
-  // Optimized data fetching with caching
-  const {
-    data: exam,
-    isLoading: examLoading,
-    error: examError,
-  } = useDataFetching(
-    async () => {
-      const fetchedExam = await fetchExamById(examId);
-      if (!fetchedExam) {
-        throw new Error(ERROR_MESSAGES.EXAM_NOT_FOUND);
-      }
-      return fetchedExam;
-    },
-    [examId],
-    { cacheKey: `exam-${examId}`, enabled: !!examId }
-  );
-
-  // Fetch exam details separately
-  useEffect(() => {
-    const loadExamDetails = async () => {
-      if (!exam?._id) return;
-      try {
-        const details = await fetchExamDetailsById(exam._id);
-        setExamDetails(details);
-        } catch (error) {
-        logger.error("Error fetching exam details:", error);
-        setExamDetails({
-          content: "",
-          title: "",
-          metaDescription: "",
-          keywords: "",
-        });
-      }
-    };
-    loadExamDetails();
-  }, [exam?._id]);
-
-  const {
-    data: subjects,
-    isLoading: subjectsLoading,
-    error: subjectsError,
-  } = useDataFetching(
-    async () => {
-      if (!exam?._id) return [];
-      return await fetchSubjectsByExam(exam._id || examId);
-    },
-    [exam?._id, examId],
-    { cacheKey: `subjects-${exam?._id || examId}`, enabled: !!exam }
-  );
-
-  // Memoize exam slug to avoid recalculation - MUST be before any useEffect that uses it
-  const examSlug = useMemo(() => {
-    return exam ? createSlug(exam.name) : "";
-  }, [exam]);
+  // Fetch exam details and subjects in parallel
+  const [examDetails, subjects] = await Promise.all([
+    fetchExamDetailsById(exam._id).catch(() => ({
+      content: "",
+      title: "",
+      metaDescription: "",
+      keywords: "",
+    })),
+    fetchSubjectsByExam(exam._id || examId),
+  ]);
 
   // Calculate navigation
-  useEffect(() => {
-    let isCancelled = false;
+  const allExams = await fetchExams({ limit: 100 });
+  const examIndex = allExams.findIndex((e) => e._id === exam._id);
+  const examSlug = createSlug(exam.name);
 
-    const calculateNavigation = async () => {
-      if (!exam?._id || isCancelled) return;
-
-      try {
-        // Fetch all exams to get index
-        const allExams = await fetchExams({ limit: 100 });
-        if (isCancelled) return;
-        
-        setExams(allExams);
-        const examIndex = allExams.findIndex((e) => e._id === exam._id);
-        setCurrentExamIndex(examIndex);
-
-        // Calculate next navigation
-        const next = await getNextExam({
-          examId: exam._id,
-          examSlug: examSlug,
-          currentIndex: examIndex,
-          allItems: allExams,
-        });
-        if (isCancelled) return;
-        setNextNav(next);
-
-        // Calculate previous navigation
-        const prev = await getPreviousExam({
-          examId: exam._id,
-          examSlug: examSlug,
-          currentIndex: examIndex,
-          allItems: allExams,
-        });
-        if (isCancelled) return;
-        setPrevNav(prev);
-      } catch (error) {
-        if (!isCancelled) {
-          logger.error("Error calculating navigation:", error);
-        }
-      }
-    };
-
-    if (exam) {
-      calculateNavigation();
-    }
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [exam, examSlug]);
-
-  const isLoading = examLoading || subjectsLoading;
-  const error = examError || subjectsError;
-
-  if (isLoading) {
-    return <LoadingState />;
-  }
-
-  if (error || !exam) {
-    return <ErrorState message={error || ERROR_MESSAGES.EXAM_NOT_FOUND} />;
-  }
+  const [nextNav, prevNav] = await Promise.all([
+    getNextExam({
+      examId: exam._id,
+      examSlug: examSlug,
+      currentIndex: examIndex,
+      allItems: allExams,
+    }),
+    getPreviousExam({
+      examId: exam._id,
+      examSlug: examSlug,
+      currentIndex: examIndex,
+      allItems: allExams,
+    }),
+  ]);
 
   return (
     <MainLayout>
@@ -185,58 +93,12 @@ const ExamPage = () => {
         </section>
 
         {/* Tabs */}
-        <section className="bg-white rounded-xl shadow-md border border-gray-100">
-          {/* Tab Navigation */}
-          <nav className="flex overflow-x-auto sm:overflow-visible border-b border-gray-200 bg-gray-50">
-            <div className="flex min-w-max sm:min-w-0 w-full justify-start sm:justify-around">
-              {TABS.map((tab) => {
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`relative px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${
-                      isActive
-                        ? "text-blue-600 border-blue-600 bg-white"
-                        : "text-gray-500 hover:text-gray-700 border-transparent"
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
-          {/* Tab Content */}
-          <div className="p-4 sm:p-6 text-gray-600 text-sm sm:text-base">
-            {activeTab === "Overview" && (
-              <div className="prose prose-sm sm:prose max-w-none">
-                {examDetails?.content ? (
-                  <RichContent html={examDetails.content} />
-                ) : (
-                  <div className="text-gray-500 italic">
-                    <p>No content available for this exam.</p>
-                    <p className="text-xs sm:text-sm mt-2">
-                      Content can be added from the admin panel.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-            {activeTab === "Discussion Forum" && (
-              <div>Discussion Forum content will appear here...</div>
-            )}
-            {activeTab === "Practice Test" && (
-              <div>
-                <PracticeTestList examId={exam._id} />
-              </div>
-            )}
-            {activeTab === "Performance" && (
-              <div>Performance content will appear here...</div>
-            )}
-          </div>
-        </section>
+        <TabsClient
+          content={examDetails?.content}
+          examId={exam._id}
+          entityName={exam.name}
+          entityType="exam"
+        />
 
         {/* Subjects Section */}
         <section className="bg-transparent">
@@ -264,7 +126,7 @@ const ExamPage = () => {
             {subjects && subjects.length > 0 ? (
               <div className="divide-y divide-gray-100">
                 {subjects.map((subject, index) => {
-                  const subjectSlug = createSlug(subject.name);
+                  const subjectSlug = subject.slug || createSlug(subject.name);
                   return (
                     <ListItem
                       key={subject._id}
@@ -284,40 +146,12 @@ const ExamPage = () => {
         </section>
 
         {/* Navigation */}
-        <section className="bg-white rounded-xl shadow-lg border border-gray-100 p-6">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium transition-colors"
-            >
-              <FaChevronLeft className="text-xs" />
-              <span>Back to Home</span>
-            </Link>
-
-            <div className="flex items-center gap-4">
-              {prevNav && (
-                <Link
-                  href={prevNav.url}
-                  className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium transition-colors"
-                  title={prevNav.label}
-                >
-                  <FaChevronLeft className="text-xs" />
-                  <span className="hidden sm:inline">Previous</span>
-                </Link>
-              )}
-              {nextNav && (
-                <Link
-                  href={nextNav.url}
-                  className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-medium transition-colors"
-                  title={nextNav.label}
-                >
-                  <span className="hidden sm:inline">Next</span>
-                  <FaChevronRight className="text-xs" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
+        <NavigationClient
+          backUrl="/"
+          backLabel="Back to Home"
+          prevNav={prevNav}
+          nextNav={nextNav}
+        />
       </div>
     </MainLayout>
   );

@@ -95,18 +95,18 @@ export async function generateMetadata({ params }) {
       title: (adminTitle && adminTitle.length > 0)
         ? adminTitle
         : (topic.name && subject?.name && exam?.name 
-          ? `${topic.name} - ${subject.name} - ${exam.name}` 
-          : topic.name || "Topic"),
+          ? `${topic.name} - ${subject.name} - ${exam.name} | Detailed Study Guide & Practice Problems`
+          : `${topic.name || "Topic"} - Exam Preparation`),
       metaDescription: (adminMetaDescription && adminMetaDescription.length > 0)
         ? adminMetaDescription
         : (topic.name && subject?.name && exam?.name
-          ? `Master ${topic.name} in ${subject.name} for ${exam.name} exam. Study with detailed explanations, examples, and practice problems.`
-          : `Master ${topic.name || "Topic"} with detailed explanations and examples.`),
+          ? `Master ${topic.name} in ${subject.name} for ${exam.name} exam. Study with detailed explanations, step-by-step examples, practice problems, and expert tips. Access free ${topic.name} study materials and improve your understanding.`
+          : `Master ${topic.name || "Topic"} with detailed explanations, examples, and practice problems.`),
       keywords: (adminKeywords && adminKeywords.length > 0)
         ? adminKeywords
         : (topic.name && subject?.name && exam?.name 
-          ? `${topic.name}, ${subject.name}, ${exam.name}` 
-          : topic.name || "Topic"),
+          ? `${topic.name}, ${subject.name}, ${exam.name}, ${topic.name} ${subject.name}, ${topic.name} explanation, ${exam.name} ${topic.name} practice problems`
+          : `${topic.name || "Topic"}, ${topic.name || "Topic"} preparation, study guide`),
     };
 
     return generateSEO(seoData, {

@@ -108,18 +108,18 @@ export async function generateMetadata({ params }) {
       title: (adminTitle && adminTitle.length > 0)
         ? adminTitle
         : (subtopic.name && subject?.name && exam?.name 
-          ? `${subtopic.name} - ${subject.name} - ${exam.name}` 
-          : subtopic.name || "SubTopic"),
+          ? `${subtopic.name} - ${subject.name} - ${exam.name} | Step-by-Step Guide & Practice Exercises`
+          : `${subtopic.name || "SubTopic"} - Exam Preparation`),
       metaDescription: (adminMetaDescription && adminMetaDescription.length > 0)
         ? adminMetaDescription
         : (subtopic.name && subject?.name && exam?.name
-          ? `Learn ${subtopic.name} in ${subject.name} for ${exam.name} exam. Get step-by-step explanations, examples, and practice exercises.`
-          : `Learn ${subtopic.name || "SubTopic"} with step-by-step explanations.`),
+          ? `Learn ${subtopic.name} in ${subject.name} for ${exam.name} exam. Get step-by-step explanations, detailed examples, practice exercises, and expert guidance. Master ${subtopic.name} concepts with comprehensive study materials.`
+          : `Learn ${subtopic.name || "SubTopic"} with step-by-step explanations, examples, and practice exercises.`),
       keywords: (adminKeywords && adminKeywords.length > 0)
         ? adminKeywords
         : (subtopic.name && subject?.name && exam?.name 
-          ? `${subtopic.name}, ${subject.name}, ${exam.name}` 
-          : subtopic.name || "SubTopic"),
+          ? `${subtopic.name}, ${subject.name}, ${exam.name}, ${subtopic.name} ${subject.name}, ${subtopic.name} guide, ${exam.name} ${subtopic.name} practice exercises`
+          : `${subtopic.name || "SubTopic"}, ${subtopic.name || "SubTopic"} preparation, study guide`),
     };
 
     return generateSEO(seoData, {

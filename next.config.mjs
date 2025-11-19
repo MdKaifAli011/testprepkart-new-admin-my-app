@@ -21,6 +21,11 @@ const nextConfig = {
     optimizePackageImports: ["react-icons", "framer-motion"],
   },
 
+  // Production source maps (for debugging)
+  productionBrowserSourceMaps:
+    process.env.NODE_ENV === "production" &&
+    process.env.ENABLE_SOURCE_MAPS === "true",
+
   // Compiler options
   compiler: {
     removeConsole:

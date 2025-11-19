@@ -82,18 +82,18 @@ export async function generateMetadata({ params }) {
       title: (adminTitle && adminTitle.length > 0)
         ? adminTitle
         : (chapter.name && subject?.name && exam?.name 
-          ? `${chapter.name} - ${subject.name} - ${exam.name}` 
-          : chapter.name || "Chapter"),
+          ? `${chapter.name} - ${subject.name} - ${exam.name} | Study Notes & Practice Questions`
+          : `${chapter.name || "Chapter"} - Exam Preparation`),
       metaDescription: (adminMetaDescription && adminMetaDescription.length > 0)
         ? adminMetaDescription
         : (chapter.name && subject?.name && exam?.name
-          ? `Learn ${chapter.name} in ${subject.name} for ${exam.name} exam. Access detailed notes, solved examples, and practice questions.`
-          : `Learn ${chapter.name || "Chapter"} with detailed study materials.`),
+          ? `Learn ${chapter.name} in ${subject.name} for ${exam.name} exam. Access detailed notes, solved examples, practice questions, and expert explanations. Master ${chapter.name} concepts with comprehensive study materials.`
+          : `Learn ${chapter.name || "Chapter"} with detailed study materials, solved examples, and practice questions.`),
       keywords: (adminKeywords && adminKeywords.length > 0)
         ? adminKeywords
         : (chapter.name && subject?.name && exam?.name 
-          ? `${chapter.name}, ${subject.name}, ${exam.name}` 
-          : chapter.name || "Chapter"),
+          ? `${chapter.name}, ${subject.name}, ${exam.name}, ${chapter.name} ${subject.name}, ${chapter.name} notes, ${exam.name} ${chapter.name} practice questions`
+          : `${chapter.name || "Chapter"}, ${chapter.name || "Chapter"} preparation, study notes`),
     };
 
     return generateSEO(seoData, {

@@ -9,12 +9,7 @@ import React, {
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { FaSearch, FaChevronRight } from "react-icons/fa";
-import {
-  fetchExams,
-  fetchTree,
-  createSlug,
-  findByIdOrSlug,
-} from "../lib/api";
+import { fetchExams, fetchTree, createSlug, findByIdOrSlug } from "../lib/api";
 import { logger } from "@/utils/logger";
 
 // Build node using stored slug if available, fallback to generating from name
@@ -130,8 +125,8 @@ const Sidebar = ({ isOpen = false, onClose }) => {
   );
 
   // Use stored slug if available, fallback to generating from name
-  const activeExamSlug = activeExam 
-    ? (activeExam.slug || createSlug(activeExam.name)) 
+  const activeExamSlug = activeExam
+    ? activeExam.slug || createSlug(activeExam.name)
     : "";
 
   const closeOnMobile = useCallback(() => {
@@ -188,93 +183,96 @@ const Sidebar = ({ isOpen = false, onClose }) => {
     }));
   }, []);
 
-  const loadTree = useCallback(async (examId) => {
-    if (!examId) {
-      setTree([]);
-      setTreeLoading(false);
-      setError("");
-      return;
-    }
-
-    if (treeCacheRef.current.has(examId)) {
-      setTree(treeCacheRef.current.get(examId));
-      setTreeLoading(false);
-      setError("");
-      return;
-    }
-
-    if (treeLoadingRef.current.has(examId)) {
-      return;
-    }
-
-    treeLoadingRef.current.add(examId);
-    setTreeLoading(true);
-    setError("");
-
-    try {
-      // Request deduplication: check if request is already pending
-      const requestKey = `tree-${examId}`;
-      if (pendingApiRequestsRef.current.has(requestKey)) {
-        // Wait for existing request
-        const existingRequest = pendingApiRequestsRef.current.get(requestKey);
-        try {
-          await existingRequest;
-        } catch {
-          // Ignore errors from other requests
-        }
-        // Re-check cache after waiting
-        if (treeCacheRef.current.has(examId)) {
-          setTree(treeCacheRef.current.get(examId));
-          setTreeLoading(false);
-          setError("");
-          treeLoadingRef.current.delete(examId);
-          return;
-        }
-      }
-
-      // Create new request and store it - Single API call to fetch entire tree
-      const treePromise = fetchTree({ examId, status: "active" });
-      pendingApiRequestsRef.current.set(requestKey, treePromise);
-
-      const treeData = await treePromise;
-      pendingApiRequestsRef.current.delete(requestKey);
-
-      if (!treeData || treeData.length === 0) {
-        logger.warn("Sidebar: No tree data found for examId:", examId);
-        setError("No navigation data available for this exam.");
+  const loadTree = useCallback(
+    async (examId) => {
+      if (!examId) {
         setTree([]);
         setTreeLoading(false);
-        treeLoadingRef.current.delete(examId);
+        setError("");
         return;
       }
 
-      // Transform API response to sidebar format
-      const transformedTree = transformTreeData(treeData);
-
-      if (transformedTree.length === 0) {
-        logger.warn("Sidebar: No subjects found in tree for examId:", examId);
-        setError("No subjects found for this exam.");
-        setTree([]);
-      } else {
-        treeCacheRef.current.set(examId, transformedTree);
-        setTree(transformedTree);
+      if (treeCacheRef.current.has(examId)) {
+        setTree(treeCacheRef.current.get(examId));
+        setTreeLoading(false);
         setError("");
+        return;
       }
-    } catch (err) {
-      logger.error("Error loading sidebar tree:", {
-        message: err.message,
-        stack: err.stack,
-        examId,
-      });
-      // Clean up pending requests on error
-      pendingApiRequestsRef.current.delete(`tree-${examId}`);
-      setError("Unable to load sidebar content.");
-      setTree([]);
-    } finally {
-      setTreeLoading(false);
-      treeLoadingRef.current.delete(examId);
-    }
-  }, [transformTreeData]);
+
+      if (treeLoadingRef.current.has(examId)) {
+        return;
+      }
+
+      treeLoadingRef.current.add(examId);
+      setTreeLoading(true);
+      setError("");
+
+      try {
+        // Request deduplication: check if request is already pending
+        const requestKey = `tree-${examId}`;
+        if (pendingApiRequestsRef.current.has(requestKey)) {
+          // Wait for existing request
+          const existingRequest = pendingApiRequestsRef.current.get(requestKey);
+          try {
+            await existingRequest;
+          } catch {
+            // Ignore errors from other requests
+          }
+          // Re-check cache after waiting
+          if (treeCacheRef.current.has(examId)) {
+            setTree(treeCacheRef.current.get(examId));
+            setTreeLoading(false);
+            setError("");
+            treeLoadingRef.current.delete(examId);
+            return;
+          }
+        }
+
+        // Create new request and store it - Single API call to fetch entire tree
+        const treePromise = fetchTree({ examId, status: "active" });
+        pendingApiRequestsRef.current.set(requestKey, treePromise);
+
+        const treeData = await treePromise;
+        pendingApiRequestsRef.current.delete(requestKey);
+
+        if (!treeData || treeData.length === 0) {
+          logger.warn("Sidebar: No tree data found for examId:", examId);
+          setError("No navigation data available for this exam.");
+          setTree([]);
+          setTreeLoading(false);
+          treeLoadingRef.current.delete(examId);
+          return;
+        }
+
+        // Transform API response to sidebar format
+        const transformedTree = transformTreeData(treeData);
+
+        if (transformedTree.length === 0) {
+          logger.warn("Sidebar: No subjects found in tree for examId:", examId);
+          setError("No subjects found for this exam.");
+          setTree([]);
+        } else {
+          treeCacheRef.current.set(examId, transformedTree);
+          setTree(transformedTree);
+          setError("");
+        }
+      } catch (err) {
+        logger.error("Error loading sidebar tree:", {
+          message: err.message,
+          stack: err.stack,
+          examId,
+        });
+        // Clean up pending requests on error
+        pendingApiRequestsRef.current.delete(`tree-${examId}`);
+        setError("Unable to load sidebar content.");
+        setTree([]);
+      } finally {
+        setTreeLoading(false);
+        treeLoadingRef.current.delete(examId);
+      }
+    },
+    [transformTreeData]
+  );
 
   useEffect(() => {
     loadExams();
@@ -346,12 +344,12 @@ const Sidebar = ({ isOpen = false, onClose }) => {
       <aside
         className={`fixed lg:static top-0 left-0 bottom-0 z-50 w-72 bg-white border-r border-gray-200 transform transition-transform duration-200 ease-out ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        } lg:flex lg:flex-col`}
-        role="navigation"
+        } lg:flex lg:flex-col h-screen lg:h-full`}
+        role="complementary"
         aria-label="Exam navigation sidebar"
       >
         <div className="flex h-full flex-col">
-          <div className="border-b border-gray-200 bg-white/95 px-4 py-4 backdrop-blur supports-backdrop-filter:bg-white/80">
+          <div className="border-b border-gray-200 bg-white/95 px-4 py-4 backdrop-blur supports-backdrop-filter:bg-white/80 shrink-0">
             <div className="flex items-center justify-between gap-3">
               {onClose && (
                 <button
@@ -364,10 +362,15 @@ const Sidebar = ({ isOpen = false, onClose }) => {
             </div>
             {exams.length > 0 && (
               <div className="mt-3">
-                <label className="mb-1 block text-xs font-medium text-gray-500">
+                <label
+                  htmlFor="exam-selector"
+                  className="mb-1 block text-xs font-medium text-gray-500"
+                >
                   Exam
                 </label>
                 <select
+                  id="exam-selector"
+                  aria-label="Select an exam"
                   value={activeExamId || ""}
                   onChange={(event) => {
                     const nextExamId = event.target.value || "";
@@ -403,7 +406,8 @@ const Sidebar = ({ isOpen = false, onClose }) => {
                 <div className="relative">
                   <FaSearch className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                   <input
-                    type="text"
+                    type="search"
+                    aria-label="Search subjects, units, chapters, and topics"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Find subjects, units, chapters, topics"
@@ -423,7 +427,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto scrollbar-thin scroll-smooth min-h-0">
             {treeLoading && renderLoading()}
             {!treeLoading && error && (
               <div className="px-4 py-6 text-sm text-red-600">{error}</div>

@@ -40,13 +40,13 @@ export async function generateMetadata({ params }) {
     const seoData = {
       title: (adminTitle && adminTitle.length > 0) 
         ? adminTitle 
-        : exam.name,
+        : `${exam.name} Exam Preparation - Study Materials & Practice Tests`,
       metaDescription: (adminMetaDescription && adminMetaDescription.length > 0)
         ? adminMetaDescription
-        : `Prepare for ${exam.name} exam with comprehensive resources and expert guidance.`,
+        : `Prepare for ${exam.name} exam with comprehensive resources, study materials, practice tests, and expert guidance. Access free exam preparation content and track your progress.`,
       keywords: (adminKeywords && adminKeywords.length > 0)
         ? adminKeywords
-        : exam.name,
+        : `${exam.name}, ${exam.name} exam, ${exam.name} preparation, ${exam.name} study materials, ${exam.name} practice tests, exam preparation`,
     };
 
     return generateSEO(seoData, {
