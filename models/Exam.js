@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createSlug, generateUniqueSlug } from "../utils/serverSlug.js";
 
 const examSchema = new mongoose.Schema(
   {
@@ -6,6 +7,12 @@ const examSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
+      trim: true,
+    },
+    slug: {
+      type: String,
+      unique: true,
+      sparse: true,
       trim: true,
     },
     status: {
@@ -16,6 +23,33 @@ const examSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Index for slug
+examSchema.index({ slug: 1 });
+
+// Pre-save hook to auto-generate slug
+examSchema.pre("save", async function (next) {
+  if (this.isModified("name") || this.isNew) {
+    const baseSlug = createSlug(this.name);
+    
+    // Check if slug exists (excluding current document for updates)
+    const checkExists = async (slug, excludeId) => {
+      const query = { slug };
+      if (excludeId) {
+        query._id = { $ne: excludeId };
+      }
+      const existing = await mongoose.models.Exam.findOne(query);
+      return !!existing;
+    };
+    
+    this.slug = await generateUniqueSlug(
+      baseSlug,
+      checkExists,
+      this._id || null
+    );
+  }
+  next();
+});
 
 // Cascading delete: When an Exam is deleted, delete all related Subjects, Units, Chapters, Topics, and SubTopics
 examSchema.pre("findOneAndDelete", async function () {

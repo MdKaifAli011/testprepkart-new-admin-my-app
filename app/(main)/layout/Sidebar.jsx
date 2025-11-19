@@ -11,20 +11,18 @@ import { useRouter, usePathname } from "next/navigation";
 import { FaSearch, FaChevronRight } from "react-icons/fa";
 import {
   fetchExams,
-  fetchSubjectsByExam,
-  fetchUnitsBySubject,
-  fetchChaptersByUnit,
-  fetchTopicsByChapter,
+  fetchTree,
   createSlug,
   findByIdOrSlug,
 } from "../lib/api";
 import { logger } from "@/utils/logger";
 
+// Build node using stored slug if available, fallback to generating from name
 const buildNode = (item) => ({
   id: item?._id ?? "",
   name: item?.name ?? "",
   order: item?.orderNumber ?? 0,
-  slug: item?.name ? createSlug(item.name) : "",
+  slug: item?.slug || (item?.name ? createSlug(item.name) : ""),
 });
 
 const filterTreeByQuery = (tree, query) => {
@@ -131,7 +129,10 @@ const Sidebar = ({ isOpen = false, onClose }) => {
     [exams, activeExamId]
   );
 
-  const activeExamSlug = activeExam ? createSlug(activeExam.name) : "";
+  // Use stored slug if available, fallback to generating from name
+  const activeExamSlug = activeExam 
+    ? (activeExam.slug || createSlug(activeExam.name)) 
+    : "";
 
   const closeOnMobile = useCallback(() => {
     if (onClose && typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -166,6 +167,27 @@ const Sidebar = ({ isOpen = false, onClose }) => {
     }
   }, []);
 
+  // Transform tree data from API to sidebar format
+  const transformTreeData = useCallback((treeData) => {
+    if (!treeData || treeData.length === 0) return [];
+
+    // Find the exam in the tree (should be first or match by ID)
+    const exam = treeData[0];
+    if (!exam || !exam.subjects) return [];
+
+    // Transform subjects to sidebar format
+    return exam.subjects.map((subject) => ({
+      ...buildNode(subject),
+      units: (subject.units || []).map((unit) => ({
+        ...buildNode(unit),
+        chapters: (unit.chapters || []).map((chapter) => ({
+          ...buildNode(chapter),
+          topics: (chapter.topics || []).map((topic) => buildNode(topic)),
+        })),
+      })),
+    }));
+  }, []);
+
   const loadTree = useCallback(async (examId) => {
     if (!examId) {
       setTree([]);
@@ -191,7 +213,7 @@ const Sidebar = ({ isOpen = false, onClose }) => {
 
     try {
       // Request deduplication: check if request is already pending
-      const requestKey = `subjects-${examId}`;
+      const requestKey = `tree-${examId}`;
       if (pendingApiRequestsRef.current.has(requestKey)) {
         // Wait for existing request
         const existingRequest = pendingApiRequestsRef.current.get(requestKey);
@@ -210,155 +232,32 @@ const Sidebar = ({ isOpen = false, onClose }) => {
         }
       }
 
-      // Create new request and store it
-      const subjectsPromise = fetchSubjectsByExam(examId);
-      pendingApiRequestsRef.current.set(requestKey, subjectsPromise);
+      // Create new request and store it - Single API call to fetch entire tree
+      const treePromise = fetchTree({ examId, status: "active" });
+      pendingApiRequestsRef.current.set(requestKey, treePromise);
 
-      const subjects = await subjectsPromise;
+      const treeData = await treePromise;
       pendingApiRequestsRef.current.delete(requestKey);
 
-      const orderedSubjects = (subjects || [])
-        .filter((subject) => subject?.name)
-        .sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0));
-
-      if (orderedSubjects.length === 0) {
-        logger.warn("Sidebar: No subjects found for examId:", examId);
-        setError("No subjects found for this exam.");
+      if (!treeData || treeData.length === 0) {
+        logger.warn("Sidebar: No tree data found for examId:", examId);
+        setError("No navigation data available for this exam.");
         setTree([]);
         setTreeLoading(false);
         treeLoadingRef.current.delete(examId);
         return;
       }
 
-      const subjectNodes = [];
+      // Transform API response to sidebar format
+      const transformedTree = transformTreeData(treeData);
 
-      for (const subject of orderedSubjects) {
-        try {
-          const subjectNode = {
-            ...buildNode(subject),
-            units: [],
-          };
-
-          // Request deduplication for units
-          const unitsKey = `units-${subject._id}-${examId}`;
-          let unitsPromise = pendingApiRequestsRef.current.get(unitsKey);
-          if (!unitsPromise) {
-            unitsPromise = fetchUnitsBySubject(subject._id, examId);
-            pendingApiRequestsRef.current.set(unitsKey, unitsPromise);
-          }
-
-          const units = await unitsPromise;
-          pendingApiRequestsRef.current.delete(unitsKey);
-
-          const orderedUnits = (units || [])
-            .filter((unit) => unit?.name)
-            .sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0));
-
-          for (const unit of orderedUnits) {
-            try {
-              const unitNode = {
-                ...buildNode(unit),
-                chapters: [],
-              };
-
-              // Request deduplication for chapters
-              const chaptersKey = `chapters-${unit._id}`;
-              let chaptersPromise =
-                pendingApiRequestsRef.current.get(chaptersKey);
-              if (!chaptersPromise) {
-                chaptersPromise = fetchChaptersByUnit(unit._id);
-                pendingApiRequestsRef.current.set(chaptersKey, chaptersPromise);
-              }
-
-              const chapters = await chaptersPromise;
-              pendingApiRequestsRef.current.delete(chaptersKey);
-
-              const orderedChapters = (chapters || [])
-                .filter((chapter) => chapter?.name)
-                .sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0));
-
-              for (const chapter of orderedChapters) {
-                try {
-                  const chapterNode = {
-                    ...buildNode(chapter),
-                    topics: [],
-                  };
-
-                  // Request deduplication for topics
-                  const topicsKey = `topics-${chapter._id}`;
-                  let topicsPromise =
-                    pendingApiRequestsRef.current.get(topicsKey);
-                  if (!topicsPromise) {
-                    topicsPromise = fetchTopicsByChapter(chapter._id);
-                    pendingApiRequestsRef.current.set(topicsKey, topicsPromise);
-                  }
-
-                  const topics = await topicsPromise;
-                  pendingApiRequestsRef.current.delete(topicsKey);
-
-                  const orderedTopics = (topics || [])
-                    .filter((topic) => topic?.name)
-                    .sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0))
-                    .map((topic) => buildNode(topic));
-
-                  chapterNode.topics = orderedTopics;
-                  unitNode.chapters.push(chapterNode);
-                } catch (topicErr) {
-                  logger.error(
-                    `Error loading topics for chapter ${chapter._id}:`,
-                    topicErr
-                  );
-                  // Clean up pending request on error
-                  pendingApiRequestsRef.current.delete(`topics-${chapter._id}`);
-                  // Continue with empty topics array
-                  unitNode.chapters.push({
-                    ...buildNode(chapter),
-                    topics: [],
-                  });
-                }
-              }
-
-              subjectNode.units.push(unitNode);
-            } catch (chapterErr) {
-              logger.error(
-                `Error loading chapters for unit ${unit._id}:`,
-                chapterErr
-              );
-              // Clean up pending request on error
-              pendingApiRequestsRef.current.delete(`chapters-${unit._id}`);
-              // Continue with empty chapters array
-              subjectNode.units.push({
-                ...buildNode(unit),
-                chapters: [],
-              });
-            }
-          }
-
-          subjectNodes.push(subjectNode);
-        } catch (unitErr) {
-          logger.error(
-            `Error loading units for subject ${subject._id}:`,
-            unitErr
-          );
-          // Clean up pending request on error
-          pendingApiRequestsRef.current.delete(
-            `units-${subject._id}-${examId}`
-          );
-          // Continue with empty units array
-          subjectNodes.push({
-            ...buildNode(subject),
-            units: [],
-          });
-        }
-      }
-
-      if (subjectNodes.length === 0) {
-        logger.warn("Sidebar: No subject nodes built for examId:", examId);
-        setError("No navigation data available for this exam.");
+      if (transformedTree.length === 0) {
+        logger.warn("Sidebar: No subjects found in tree for examId:", examId);
+        setError("No subjects found for this exam.");
         setTree([]);
       } else {
-        treeCacheRef.current.set(examId, subjectNodes);
-        setTree(subjectNodes);
+        treeCacheRef.current.set(examId, transformedTree);
+        setTree(transformedTree);
         setError("");
       }
     } catch (err) {
@@ -368,14 +267,14 @@ const Sidebar = ({ isOpen = false, onClose }) => {
         examId,
       });
       // Clean up pending requests on error
-      pendingApiRequestsRef.current.delete(`subjects-${examId}`);
+      pendingApiRequestsRef.current.delete(`tree-${examId}`);
       setError("Unable to load sidebar content.");
       setTree([]);
     } finally {
       setTreeLoading(false);
       treeLoadingRef.current.delete(examId);
     }
-  }, []);
+  }, [transformTreeData]);
 
   useEffect(() => {
     loadExams();
@@ -477,7 +376,8 @@ const Sidebar = ({ isOpen = false, onClose }) => {
                     const nextExam =
                       exams.find((exam) => exam._id === nextExamId) || null;
                     if (nextExam) {
-                      const slug = createSlug(nextExam.name);
+                      // Use stored slug if available, fallback to generating from name
+                      const slug = nextExam.slug || createSlug(nextExam.name);
                       router.push(`/${slug}`);
                       closeOnMobile();
                     }

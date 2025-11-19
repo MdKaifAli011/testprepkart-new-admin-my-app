@@ -1434,6 +1434,51 @@ export const fetchPracticeTestQuestions = async (subCategoryId) => {
   }
 };
 
+// Fetch complete hierarchical tree structure
+export const fetchTree = async (options = {}) => {
+  try {
+    const { examId = null, status = STATUS.ACTIVE } = options;
+
+    const isServer = typeof window === "undefined";
+    const baseUrl = getBaseUrl();
+    
+    // Build query string
+    let queryString = `status=${status}`;
+    if (examId) {
+      queryString += `&examId=${examId}`;
+    }
+    
+    const url = `${baseUrl}/api/tree?${queryString}`;
+
+    if (isServer) {
+      const response = await fetch(url, {
+        next: { revalidate: 60 }, // Cache for 60 seconds
+      });
+
+      if (!response.ok) {
+        return [];
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        return data.data || [];
+      }
+      return [];
+    } else {
+      // Client-side: use axios
+      const response = await api.get(`/tree?${queryString}`);
+
+      if (response.data.success && response.data.data) {
+        return response.data.data || [];
+      }
+      return [];
+    }
+  } catch (error) {
+    logger.error("Error fetching tree:", error);
+    return [];
+  }
+};
+
 // Re-export slug utilities for backward compatibility
 export const createSlug = createSlugUtil;
 export const findByIdOrSlug = findByIdOrSlugUtil;

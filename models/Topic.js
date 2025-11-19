@@ -1,10 +1,15 @@
 import mongoose from "mongoose";
+import { createSlug, generateUniqueSlug } from "../utils/serverSlug.js";
 
 const topicSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
+      trim: true,
+    },
+    slug: {
+      type: String,
       trim: true,
     },
     orderNumber: {
@@ -43,6 +48,33 @@ const topicSchema = new mongoose.Schema(
 
 // Add compound index to ensure unique orderNumber per chapter within an exam
 topicSchema.index({ chapterId: 1, orderNumber: 1 }, { unique: true });
+
+// Compound index for unique slug per chapter
+topicSchema.index({ chapterId: 1, slug: 1 }, { unique: true, sparse: true });
+
+// Pre-save hook to auto-generate slug
+topicSchema.pre("save", async function (next) {
+  if (this.isModified("name") || this.isNew) {
+    const baseSlug = createSlug(this.name);
+    
+    // Check if slug exists within the same chapter (excluding current document for updates)
+    const checkExists = async (slug, excludeId) => {
+      const query = { chapterId: this.chapterId, slug };
+      if (excludeId) {
+        query._id = { $ne: excludeId };
+      }
+      const existing = await mongoose.models.Topic.findOne(query);
+      return !!existing;
+    };
+    
+    this.slug = await generateUniqueSlug(
+      baseSlug,
+      checkExists,
+      this._id || null
+    );
+  }
+  next();
+});
 
 // Cascading delete: When a Topic is deleted, delete all related SubTopics
 topicSchema.pre("findOneAndDelete", async function () {

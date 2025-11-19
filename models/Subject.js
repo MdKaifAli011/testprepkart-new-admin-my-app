@@ -1,11 +1,16 @@
 import mongoose from "mongoose";
 import Exam from "./Exam.js";
+import { createSlug, generateUniqueSlug } from "../utils/serverSlug.js";
 
 const subjectSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
+      trim: true,
+    },
+    slug: {
+      type: String,
       trim: true,
     },
     // Order number for subject within an exam (independent per exam)
@@ -27,12 +32,39 @@ const subjectSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Compound index for unique slug per exam
+subjectSchema.index({ examId: 1, slug: 1 }, { unique: true, sparse: true });
+
 // Ensure unique ordering per exam only when orderNumber is set
 // This keeps order numbers independent per exam and avoids conflicts for docs without orderNumber
 subjectSchema.index(
   { examId: 1, orderNumber: 1 },
   { unique: true, partialFilterExpression: { orderNumber: { $exists: true } } }
 );
+
+// Pre-save hook to auto-generate slug
+subjectSchema.pre("save", async function (next) {
+  if (this.isModified("name") || this.isNew) {
+    const baseSlug = createSlug(this.name);
+    
+    // Check if slug exists within the same exam (excluding current document for updates)
+    const checkExists = async (slug, excludeId) => {
+      const query = { examId: this.examId, slug };
+      if (excludeId) {
+        query._id = { $ne: excludeId };
+      }
+      const existing = await mongoose.models.Subject.findOne(query);
+      return !!existing;
+    };
+    
+    this.slug = await generateUniqueSlug(
+      baseSlug,
+      checkExists,
+      this._id || null
+    );
+  }
+  next();
+});
 
 // Cascading delete: When a Subject is deleted, delete all related Units, Chapters, Topics, and SubTopics
 subjectSchema.pre("findOneAndDelete", async function () {

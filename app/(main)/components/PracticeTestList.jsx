@@ -630,7 +630,6 @@ const PracticeTestList = ({
               <h1 className="text-3xl font-semibold text-gray-900 mb-2">
                 {test.name}
               </h1>
-            
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

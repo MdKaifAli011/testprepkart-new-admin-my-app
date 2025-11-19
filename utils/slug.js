@@ -36,6 +36,7 @@ export function isValidSlug(slug) {
 
 /**
  * Find entity by ID or slug
+ * Checks stored slug first, then falls back to generating slug from name
  */
 export function findByIdOrSlug(items, identifier) {
   if (!items || !identifier) return null;
@@ -43,12 +44,31 @@ export function findByIdOrSlug(items, identifier) {
   const identifierLower = identifier.toString().toLowerCase();
   
   return items.find(
-    (item) =>
-      item._id === identifier ||
-      item._id?.toString() === identifier ||
-      createSlug(item.name) === identifierLower ||
-      item.name?.toLowerCase() === identifierLower ||
-      item.slug === identifierLower
+    (item) => {
+      // Direct ID match
+      if (item._id === identifier || item._id?.toString() === identifier) {
+        return true;
+      }
+      
+      // Check stored slug first (preferred - faster)
+      if (item.slug && item.slug.toLowerCase() === identifierLower) {
+        return true;
+      }
+      
+      // Fallback: generate slug from name (for backward compatibility)
+      if (item.name) {
+        const generatedSlug = createSlug(item.name);
+        if (generatedSlug === identifierLower) {
+          return true;
+        }
+        // Also check direct name match (case-insensitive)
+        if (item.name.toLowerCase() === identifierLower) {
+          return true;
+        }
+      }
+      
+      return false;
+    }
   ) || null;
 }
 

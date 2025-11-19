@@ -1,10 +1,15 @@
 import mongoose from "mongoose";
+import { createSlug, generateUniqueSlug } from "../utils/serverSlug.js";
 
 const subTopicSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
+      trim: true,
+    },
+    slug: {
+      type: String,
       trim: true,
     },
     orderNumber: {
@@ -48,6 +53,33 @@ const subTopicSchema = new mongoose.Schema(
 
 // Add compound index to ensure unique orderNumber per topic within an exam
 subTopicSchema.index({ topicId: 1, orderNumber: 1 }, { unique: true });
+
+// Compound index for unique slug per topic
+subTopicSchema.index({ topicId: 1, slug: 1 }, { unique: true, sparse: true });
+
+// Pre-save hook to auto-generate slug
+subTopicSchema.pre("save", async function (next) {
+  if (this.isModified("name") || this.isNew) {
+    const baseSlug = createSlug(this.name);
+    
+    // Check if slug exists within the same topic (excluding current document for updates)
+    const checkExists = async (slug, excludeId) => {
+      const query = { topicId: this.topicId, slug };
+      if (excludeId) {
+        query._id = { $ne: excludeId };
+      }
+      const existing = await mongoose.models.SubTopic.findOne(query);
+      return !!existing;
+    };
+    
+    this.slug = await generateUniqueSlug(
+      baseSlug,
+      checkExists,
+      this._id || null
+    );
+  }
+  next();
+});
 
 // Cascading delete: When a SubTopic is deleted, delete its details
 subTopicSchema.pre("findOneAndDelete", async function () {
